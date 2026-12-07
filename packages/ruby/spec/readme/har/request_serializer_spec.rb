@@ -152,6 +152,34 @@ RSpec.describe Readme::Har::RequestSerializer do
 
       expect(json.dig(:postData, :text)).to eq expected
     end
+
+    it 'keeps the first value when a form field is repeated' do
+      http_request = build_http_request(
+        content_type: 'application/x-www-form-urlencoded',
+        body: 'key1=first&key1=second&key2=value2',
+        query_params: {},
+        url: 'https://example.com/'
+      )
+
+      request = described_class.new(http_request, Readme::Filter::RejectParams.new([]))
+      json = request.as_json
+
+      expect(json.dig(:postData, :text)).to eq({ key1: 'first', key2: 'value2' }.to_json)
+    end
+
+    it 'parses semicolon-separated form bodies' do
+      http_request = build_http_request(
+        content_type: 'application/x-www-form-urlencoded',
+        body: 'key1=value1;key2=value2',
+        query_params: {},
+        url: 'https://example.com/'
+      )
+
+      request = described_class.new(http_request, Readme::Filter::RejectParams.new([]))
+      json = request.as_json
+
+      expect(json.dig(:postData, :text)).to eq({ key1: 'value1', key2: 'value2' }.to_json)
+    end
   end
 
   # if overriding `url` to have query parameters make sure to also override

@@ -9,21 +9,12 @@ module Readme
 
     IS_RACK_V3 = Gem.loaded_specs['rack'].version > Gem::Version.create('3.0')
 
-    # rubocop:disable Style/MutableConstant
     HTTP_NON_HEADERS = [
       Rack::HTTP_COOKIE,
       Rack::HTTP_HOST,
-      Rack::HTTP_PORT
-    ]
-    # rubocop:enable Style/MutableConstant
-
-    if IS_RACK_V3
-      HTTP_NON_HEADERS.push(Rack::SERVER_PROTOCOL)
-    else
-      HTTP_NON_HEADERS.push(Rack::HTTP_VERSION)
-    end
-
-    HTTP_NON_HEADERS.freeze
+      Rack::HTTP_PORT,
+      IS_RACK_V3 ? Rack::SERVER_PROTOCOL : Rack::HTTP_VERSION
+    ].freeze
 
     def initialize(env)
       # Sanitize the auth header, if it exists

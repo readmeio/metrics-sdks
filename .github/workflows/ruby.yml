@@ -34,14 +34,14 @@ jobs:
       matrix:
         ruby-version:
           # https://endoflife.date/ruby
-          - 3.1 # EOL: March 31th, 2025
-          - 3.2 # EOL: March 31th, 2026
-          - 3.3 # EOL: March 31th, 2027
+          - 3.3 # EOL: March 31st, 2027
+          - 3.4 # EOL: March 31st, 2028
+          - 4.0 # EOL: March 31st, 2029
         rack-version:
-          # This will install the latest v2
-          - -v '>= 2.2' -v '< 3'
-          # This will install the latest v3
-          - -v '>= 2.2' -v '< 4'
+          # Latest release in this major. `bundle exec` ignores a later
+          # `gem install`, so the install step pins the requirement and re-resolves.
+          - 2
+          - 3
 
     name: build (${{ matrix.ruby-version }} w/ Rack ${{ matrix.rack-version }}
 
@@ -53,8 +53,13 @@ jobs:
 
       - name: Install dependencies
         run: |
-          make install
-          gem install rack ${{ matrix.rack-version }}
+          case "${{ matrix.rack-version }}" in
+            2) requirement="gem 'rack', '>= 2.2.10', '< 3'" ;;
+            3) requirement="gem 'rack', '>= 3', '< 4'" ;;
+          esac
+          printf '\n%s\n' "$requirement" >> Gemfile
+          bundle lock --update=rack
+          bundle install
 
       - name: Run linter
         run: make lint

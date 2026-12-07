@@ -35,7 +35,7 @@ module Readme
         {
           name: 'readme-metrics (ruby)',
           version: Readme::Metrics::VERSION,
-          comment: "#{RUBY_PLATFORM}/#{RUBY_VERSION}" # arm64-darwin21/2.7.2
+          comment: "#{RUBY_PLATFORM}/#{RUBY_VERSION}" # x86_64-linux/3.3.14
         }
       end
 

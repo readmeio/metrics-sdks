@@ -21,6 +21,8 @@ If you're a developer, it takes a few small steps to send your API logs to [Read
 
 ## Getting Started
 
+This gem requires Ruby 3.3 or newer, including Ruby 4.0.
+
 1. Add the gem to your projects `Gemfile`:
 
 ```ruby
