@@ -14,7 +14,7 @@ class Middleware
         $groupHandler = config('readme.group_handler');
         if (!is_string($apiKey) || !is_string($groupHandler) || !is_a($groupHandler, Handler::class, true)) {
             throw new MetricsException(
-                'ReadMe metrics is not configured. Set readme.api_key and a readme.group_handler that implements '
+                'ReadMe metrics is not configured. Set `readme.api_key` and a `readme.group_handler` that implements '
                 . Handler::class
                 . '.'
             );
