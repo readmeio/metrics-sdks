@@ -1,4 +1,4 @@
-from datetime import datetime
+from datetime import UTC, datetime
 import time
 
 from starlette.middleware.base import BaseHTTPMiddleware
@@ -45,7 +45,7 @@ class ReadMeMetricsMiddleware(BaseHTTPMiddleware):
     async def preamble(self, request):
         # Initialize metrics-related attributes on the request object.
         try:
-            request.rm_start_dt = datetime.utcnow().strftime("%Y-%m-%dT%H:%M:%SZ")
+            request.rm_start_dt = datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
             request.rm_start_ts = int(time.time() * 1000)
 
             content_length = request.headers.get("Content-Length")

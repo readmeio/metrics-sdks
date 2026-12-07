@@ -1,11 +1,12 @@
-from datetime import datetime, timedelta
+from datetime import UTC, datetime, timedelta
 import time
 from unittest.mock import Mock, AsyncMock
+
+import pytest
 
 from readme_metrics import MetricsApiConfig
 from readme_metrics.django import MetricsMiddleware
 from readme_metrics.ResponseInfoWrapper import ResponseInfoWrapper
-
 
 mock_config = MetricsApiConfig(
     "README_API_KEY",
@@ -18,6 +19,7 @@ class TestDjangoMiddleware:
     def setup_middleware(self, is_async=False):
         response = AsyncMock() if is_async else Mock()
         response.headers = {"X-Header": "X Value!"}
+        response.content = b""
         get_response = (
             AsyncMock(return_value=response)
             if is_async
@@ -40,7 +42,7 @@ class TestDjangoMiddleware:
         # datetime
         assert hasattr(request, "rm_start_dt")
         req_start_dt = datetime.strptime(request.rm_start_dt, "%Y-%m-%dT%H:%M:%SZ")
-        current_dt = datetime.utcnow()
+        current_dt = datetime.now(UTC).replace(tzinfo=None)
         assert abs(current_dt - req_start_dt) < timedelta(seconds=1)
 
         # the middleware should set request.rm_start_ts to roughly the current
@@ -72,6 +74,7 @@ class TestDjangoMiddleware:
 
         self.validate_metrics(middleware, request)
 
+    @pytest.mark.asyncio
     async def test_async(self):
         middleware = self.setup_middleware(is_async=True)
 

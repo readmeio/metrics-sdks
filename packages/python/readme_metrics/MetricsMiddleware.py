@@ -54,7 +54,9 @@ class MetricsMiddleware:
             return write
 
         try:
-            req.rm_start_dt = str(datetime.datetime.utcnow())
+            req.rm_start_dt = str(
+                datetime.datetime.now(datetime.UTC).replace(tzinfo=None)
+            )
             req.rm_start_ts = int(time.time() * 1000)
 
             if req.method == "POST":

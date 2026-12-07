@@ -1,4 +1,4 @@
-from datetime import datetime, timedelta
+from datetime import UTC, datetime, timedelta
 import time
 from unittest.mock import Mock, AsyncMock
 import pytest
@@ -26,7 +26,7 @@ class TestFastAPIMiddleware:
     def validate_metrics(self, middleware, request):
         assert hasattr(request, "rm_start_dt")
         req_start_dt = datetime.strptime(request.rm_start_dt, "%Y-%m-%dT%H:%M:%SZ")
-        current_dt = datetime.utcnow()
+        current_dt = datetime.now(UTC).replace(tzinfo=None)
         assert abs(current_dt - req_start_dt) < timedelta(seconds=1)
 
         assert hasattr(request, "rm_start_ts")
