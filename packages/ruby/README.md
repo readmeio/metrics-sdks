@@ -19,8 +19,6 @@ With [ReadMe's Metrics API](https://readme.com) your team can get deep insights 
 - The middleware sends to ReadMe the request and response objects that your Express server generates each time a user makes a request to your API. The entire objects are sent, unless you allow or deny keys.
 - ReadMe extracts information to display in Metrics, such as which endpoint is being called, response code, and error messages. It also identifies the customer who called your API, using whichever keys in the middleware you call out as containing relevant customer info.
 
-Requires Ruby 3.3 or newer, including Ruby 4.0.
-
 ```bash
 gem "readme-metrics"
 ```
