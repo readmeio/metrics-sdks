@@ -17,7 +17,9 @@ class Payload
 
     public function create(string $log_id, Request $request, Response $response): array
     {
-        $request_start = defined('LARAVEL_START') ? LARAVEL_START : $request->server('REQUEST_TIME_FLOAT');
+        $started = defined('LARAVEL_START') ? LARAVEL_START : $request->server('REQUEST_TIME_FLOAT');
+        // REQUEST_TIME_FLOAT is a string or float. Fall back when it is missing.
+        $request_start = is_numeric($started) ? (float) $started : microtime(true);
         $group = $this->metrics->group_handler::constructGroup($request);
 
         $api_key_exists = array_key_exists('api_key', $group);
@@ -53,7 +55,7 @@ class Payload
                         [
                             'pageref' => $request->url(),
                             'startedDateTime' => date('Y-m-d\TH:i:sp', (int) $request_start),
-                            'time' => (int) ((microtime(true) - $request_start) * 1000),
+                            'time' => (int) ((microtime(true) - $request_start) * 1000.0),
                             'request' => $this->processRequest($request),
                             'response' => $this->processResponse($response)
                         ]

@@ -38,6 +38,7 @@ jobs:
           - 8.3 # EOL: December 31st, 2027
           - 8.4 # EOL: December 31st, 2028
           - 8.5 # EOL: December 31st, 2029
+          - 8.6 # EOL: December 31st, 2030
         # https://endoflife.date/laravel
         laravel:
           - 12.* # EOL: February 24th, 2027
@@ -92,6 +93,7 @@ jobs:
           - 8.3 # EOL: December 31st, 2027
           - 8.4 # EOL: December 31st, 2028
           - 8.5 # EOL: December 31st, 2029
+          - 8.6 # EOL: December 31st, 2030
         # https://endoflife.date/laravel
         laravel:
           - 13.* # EOL: March 17th, 2028
