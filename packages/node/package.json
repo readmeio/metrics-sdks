@@ -28,7 +28,7 @@
     "content-type": "^1.0.5",
     "find-cache-dir": "^3.3.2",
     "flat-cache": "^6.1.1",
-    "lodash": "^4.17.15",
+    "lodash": "^4.18.1",
     "ssri": "^12.0.0",
     "type-is": "^1.6.18"
   },
@@ -40,7 +40,7 @@
     "@types/find-cache-dir": "^3.2.1",
     "@types/flat-cache": "^2.0.0",
     "@types/har-format": "^1.2.15",
-    "@types/lodash": "^4.14.197",
+    "@types/lodash": "^4.17.28",
     "@types/node": "^20.14.12",
     "@types/ssri": "^7.1.1",
     "@types/supertest": "^2.0.12",
@@ -67,6 +67,6 @@
   },
   "optionalDependencies": {
     "pino": "^9.3.2",
-    "pino-pretty": "^13.0.0"
+    "pino-pretty": "^13.2.0"
   }
 }
