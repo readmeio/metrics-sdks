@@ -40,7 +40,6 @@ async function verifyWebhook(url: string, email: string, secret: string, opts = 
 }
 
 export async function testVerifyWebhook(baseUrl: string, email: string, apiKey: string) {
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   let signed: any; /** @fixme give this a better type */
   try {
     signed = await verifyWebhook(`${baseUrl}/readme-webhook`, email, apiKey);

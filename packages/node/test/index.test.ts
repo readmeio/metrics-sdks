@@ -38,13 +38,10 @@ const outgoingGroup = {
 const baseLogUrl = 'https://docs.example.com';
 
 const server = setupServer(
-  ...[
-    // allow any localhost requests
-    http.all(/^http:\/\/127.0.0.1/, () => {
-      return passthrough();
-    }),
-    getReadMeApiMock(baseLogUrl),
-  ],
+  http.all(/^http:\/\/127.0.0.1/, () => {
+    return passthrough();
+  }),
+  getReadMeApiMock(baseLogUrl),
 );
 
 function doMetricsHeadersMatch(headers: Headers) {
@@ -57,8 +54,23 @@ function doMetricsHeadersMatch(headers: Headers) {
   );
 }
 
-describe('#metrics', function () {
-  beforeEach(function () {
+function mockPostDataRequest(checkLocation: 'params' | 'text', requestBody: unknown) {
+  return server.use(
+    http.post(`${config.host}/v1/request`, async ({ request: req }) => {
+      const body = (await req.json()) as OutgoingLogBody[];
+      if (doMetricsHeadersMatch(req.headers)) {
+        expect(body[0].request.log.entries[0].request.postData?.[checkLocation]).toStrictEqual(requestBody);
+
+        return new HttpResponse(null, { status: 200 });
+      }
+
+      return new HttpResponse(null, { status: 500 });
+    }),
+  );
+}
+
+describe('#metrics', () => {
+  beforeEach(() => {
     server.listen();
     getCache(apiKey);
 
@@ -67,18 +79,19 @@ describe('#metrics', function () {
     cache.save();
   });
 
-  afterEach(function () {
+  afterEach(() => {
     server.resetHandlers();
     cache.destroy();
   });
 
   // Close server after all tests
-  afterAll(function () {
+  afterAll(() => {
     server.close();
   });
 
-  it('should throw an error if `apiKey` is missing', function () {
+  it('should throw an error if `apiKey` is missing', () => {
     expect.assertions(1);
+
     const app = express();
     app.use((req, res, next) => {
       // @ts-expect-error deliberately passing in bad data
@@ -98,8 +111,9 @@ describe('#metrics', function () {
       });
   });
 
-  it('should throw an error if `group` is missing', function () {
+  it('should throw an error if `group` is missing', () => {
     expect.assertions(1);
+
     const app = express();
     app.use((req, res, next) => {
       // @ts-expect-error deliberately passing in bad data
@@ -119,13 +133,13 @@ describe('#metrics', function () {
       });
   });
 
-  describe('tests for sending requests to the metrics server', function () {
+  describe('tests for sending requests to the metrics server', () => {
     let metricsServerRequests: number;
     let app: Express;
     let metricsServerResponseCode: number;
     const mockLogger = new MockLoggerStrategy();
 
-    beforeEach(function () {
+    beforeEach(() => {
       metricsServerRequests = 0;
       metricsServerResponseCode = 202;
       server.use(
@@ -133,9 +147,11 @@ describe('#metrics', function () {
           const body = (await req.json()) as OutgoingLogBody[];
           if (doMetricsHeadersMatch(req.headers)) {
             metricsServerRequests += 1;
+
             expect(body[0]._version).toBe(3);
             expect(body[0].group).toStrictEqual(outgoingGroup);
-            expect(typeof body[0].request.log.entries[0].startedDateTime).toBe('string');
+            expect(body[0].request.log.entries[0].startedDateTime).toBeTypeOf('string');
+
             return new HttpResponse('', { status: metricsServerResponseCode });
           }
 
@@ -152,7 +168,7 @@ describe('#metrics', function () {
       app.get('/test', (req, res) => res.sendStatus(200));
     });
 
-    afterEach(function () {
+    afterEach(() => {
       setBackoff(undefined);
       metricsServerResponseCode = 202;
     });
@@ -164,91 +180,99 @@ describe('#metrics', function () {
         .expect('x-log-id', /^[0-9a-f]{8}-[0-9a-f]{4}-[0-5][0-9a-f]{3}-[089ab][0-9a-f]{3}-[0-9a-f]{12}$/i);
     }
 
-    it('should send requests to the metrics server', async function () {
+    it('should send requests to the metrics server', async () => {
       expect.assertions(10);
+
       for (let i = 0; i < 3; i += 1) {
         await makeRequest(); // eslint-disable-line no-await-in-loop
       }
+
       expect(metricsServerRequests).toBe(3);
     });
 
-    it('should stop sending requests to the metrics server after the metrics server returns an error', async function () {
+    it('should stop sending requests to the metrics server after the metrics server returns an error', async () => {
       expect.assertions(4);
+
       metricsServerResponseCode = 401;
       for (let i = 0; i < 3; i += 1) {
         await makeRequest(); // eslint-disable-line no-await-in-loop
       }
+
       // first request goes to the server, server returns a 401, subsequent requests are skipped
       expect(metricsServerRequests).toBe(1);
     });
 
-    it('should log response status after the metrics server responds', async function () {
+    it('should log response status after the metrics server responds', async () => {
       metricsServerResponseCode = 202;
       await makeRequest();
+
       expect(mockLogger.info).toHaveBeenCalledWith({
         message: expect.stringContaining(`Service responded with status ${metricsServerResponseCode}`),
       });
     });
 
-    it('should log error response status after the metrics server returns an error', async function () {
+    it('should log error response status after the metrics server returns an error', async () => {
       metricsServerResponseCode = 401;
       await makeRequest();
+
       expect(mockLogger.error).toHaveBeenCalledWith({
         message: expect.stringContaining(`Service responded with status ${metricsServerResponseCode}`),
       });
     });
 
-    it('should send a request to the metrics server after the backoff time has expired', async function () {
+    it('should send a request to the metrics server after the backoff time has expired', async () => {
       expect.assertions(4);
+
       setBackoff(new Date(2022, 12, 31));
       await makeRequest();
+
       expect(metricsServerRequests).toBe(1);
     });
   });
 
-  describe('unified snippet tests', function () {
+  describe('unified snippet tests', () => {
     let metricsServerRequests: number;
     let app: Express;
     let metricsServerResponseCode: number;
 
-    beforeEach(function () {
+    beforeEach(() => {
       metricsServerRequests = 0;
       metricsServerResponseCode = 202;
       server.use(
-        ...[
-          http.post(`${config.host}/v1/request`, async ({ request: req }) => {
-            const body = (await req.json()) as OutgoingLogBody[];
-            if (doMetricsHeadersMatch(req.headers)) {
-              metricsServerRequests += 1;
-              expect(body[0]._version).to.equal(3);
-              expect(body[0].group).to.deep.equal(outgoingGroup);
-              expect(typeof body[0].request.log.entries[0].startedDateTime).to.equal('string');
-              return new HttpResponse('', { status: metricsServerResponseCode });
-            }
+        http.post(`${config.host}/v1/request`, async ({ request: req }) => {
+          const body = (await req.json()) as OutgoingLogBody[];
+          if (doMetricsHeadersMatch(req.headers)) {
+            metricsServerRequests += 1;
 
-            return new HttpResponse(null, { status: 500 });
-          }),
-          http.get(`${config.readmeApiUrl}/v1`, () => {
-            return HttpResponse.json(
+            expect(body[0]._version).to.equal(3);
+            expect(body[0].group).to.deep.equal(outgoingGroup);
+            expect(typeof body[0].request.log.entries[0].startedDateTime).to.equal('string');
+
+            return new HttpResponse('', { status: metricsServerResponseCode });
+          }
+
+          return new HttpResponse(null, { status: 500 });
+        }),
+        http.get(`${config.readmeApiUrl}/v1`, () => {
+          return HttpResponse.json(
+            {
+              jwtSecret: '123',
+              subdomain: 'subdomain',
+            },
+            { status: 200 },
+          );
+        }),
+        http.get(`${config.readmeApiUrl}/v1/version`, () => {
+          return HttpResponse.json(
+            [
               {
-                jwtSecret: '123',
+                version: '1.0',
                 subdomain: 'subdomain',
               },
-              { status: 200 },
-            );
-          }),
-          http.get(`${config.readmeApiUrl}/v1/version`, () => {
-            return HttpResponse.json(
-              [
-                {
-                  version: '1.0',
-                  subdomain: 'subdomain',
-                },
-              ],
-              { status: 200 },
-            );
-          }),
-        ],
+            ],
+            { status: 200 },
+          );
+        }),
       );
 
       const readme = new readmeio.ReadMe(apiKey);
@@ -259,7 +283,7 @@ describe('#metrics', function () {
             byAPIKey: (requestApiKey: string) => {
               // TODO should we be calling this if the requestApiKey is undefined?
               if (!requestApiKey) {
-                return undefined;
+                return;
               }
 
               return Promise.resolve({
@@ -270,7 +294,7 @@ describe('#metrics', function () {
             },
             byEmail: (email: string) => {
               if (!email) {
-                return undefined;
+                return;
               }
 
               return Promise.resolve({
@@ -287,7 +311,7 @@ describe('#metrics', function () {
       });
     });
 
-    afterEach(function () {
+    afterEach(() => {
       setBackoff(undefined);
       metricsServerResponseCode = 202;
     });
@@ -296,40 +320,47 @@ describe('#metrics', function () {
       return request(app).get(`/test${query}`).expect(200);
     }
 
-    it('should send requests to the metrics server', async function () {
+    it('should send requests to the metrics server', async () => {
       expect.assertions(10);
+
       for (let i = 0; i < 3; i += 1) {
         await makeRequest(`?api_key=${endUserApiKey}`); // eslint-disable-line no-await-in-loop
       }
+
       expect(metricsServerRequests).to.equal(3);
     });
 
-    it('should send not requests to the metrics server if no api key is included', async function () {
+    it('should send not requests to the metrics server if no api key is included', async () => {
       expect.assertions(1);
+
       for (let i = 0; i < 3; i += 1) {
         await makeRequest(); // eslint-disable-line no-await-in-loop
       }
+
       expect(metricsServerRequests).to.equal(0);
     });
 
-    it('should not persist the api key between requests', async function () {
+    it('should not persist the api key between requests', async () => {
       // Four since we have assertions in the beforeEach for each request
       // the one without the key will fail on the first assertion
       expect.assertions(4);
 
       await makeRequest(`?api_key=${endUserApiKey}`);
       await makeRequest();
+
       expect(metricsServerRequests).to.equal(1);
     });
   });
 
-  it('should set `pageref` correctly based on `req.route`', function () {
+  it('should set `pageref` correctly based on `req.route`', () => {
     expect.assertions(1);
+
     server.use(
       http.post(`${config.host}/v1/request`, async ({ request: req }) => {
         const body = (await req.json()) as OutgoingLogBody[];
         if (doMetricsHeadersMatch(req.headers)) {
           expect(body[0].request.log.entries[0].pageref).toBe('http://127.0.0.1/test/:id');
+
           return new HttpResponse(null, { status: 200 });
         }
 
@@ -351,13 +382,15 @@ describe('#metrics', function () {
   // When not in express, pageref contains the port but in express it does not.
   // This is due to us using `req.hostname` to construct the URL vs just
   // req.headers.host which has not been parsed.
-  it('should set `pageref` without express', function () {
+  it('should set `pageref` without express', () => {
     expect.assertions(1);
+
     server.use(
       http.post(`${config.host}/v1/request`, async ({ request: req }) => {
         const body = (await req.json()) as OutgoingLogBody[];
         if (doMetricsHeadersMatch(req.headers)) {
           expect(body[0].request.log.entries[0].pageref).toMatch(/^http:\/\/127.0.0.1:\d.*\/test\/hello/);
+
           return new HttpResponse(null, { status: 200 });
         }
 
@@ -374,14 +407,16 @@ describe('#metrics', function () {
     return request(app).get('/test/hello').expect(200);
   });
 
-  it('express should log the full request url with nested express apps', function () {
+  it('express should log the full request url with nested express apps', () => {
     expect.assertions(3);
+
     server.use(
       http.post(`${config.host}/v1/request`, async ({ request: req }) => {
         const body = (await req.json()) as OutgoingLogBody[];
         if (doMetricsHeadersMatch(req.headers)) {
           expect(body[0].group).toStrictEqual(outgoingGroup);
           expect(body[0].request.log.entries[0].request.url).toContain('/test/nested');
+
           return new HttpResponse(null, { status: 200 });
         }
 
@@ -401,6 +436,7 @@ describe('#metrics', function () {
       // route loading `req.url` won't include the `/test`. The `/test` is merely added later
       // internally in Express with `req.originalUrl`.
       expect(req.url).toBe('/nested');
+
       res.sendStatus(200);
     });
 
@@ -409,20 +445,22 @@ describe('#metrics', function () {
     return request(app).get('/test/nested').expect(200);
   });
 
-  describe('#timeout', function () {
+  describe('#timeout', () => {
     it.todo('should silently fail metrics requests if they take longer than the timeout');
 
     it.todo('should silently fail baseLogUrl requests if they take longer than the timeout');
   });
 
-  describe('#bufferLength', function () {
-    it('should send requests when number hits `bufferLength` size', async function test() {
+  describe('#bufferLength', () => {
+    it('should send requests when number hits `bufferLength` size', async () => {
       expect.assertions(9);
+
       server.use(
         http.post(`${config.host}/v1/request`, async ({ request: req }) => {
           const body = (await req.json()) as OutgoingLogBody[];
           if (doMetricsHeadersMatch(req.headers)) {
             expect(body).toHaveLength(3);
+
             return new HttpResponse(null, { status: 200 });
           }
 
@@ -445,7 +483,9 @@ describe('#metrics', function () {
         .expect(200)
         .expect(res => {
           expect(res.headers).toHaveADocumentationHeader(baseLogUrl);
+
           logUrl = res.headers['x-documentation-url'];
+
           expect(logUrl).toBeDefined();
         });
 
@@ -455,7 +495,9 @@ describe('#metrics', function () {
         .expect(res => {
           expect(res.headers).toHaveADocumentationHeader(baseLogUrl);
           expect(res.headers['x-documentation-url']).not.toBe(logUrl);
+
           logUrl = res.headers['x-documentation-url'];
+
           expect(logUrl).toBeDefined();
         });
 
@@ -465,13 +507,16 @@ describe('#metrics', function () {
         .expect(res => {
           expect(res.headers).toHaveADocumentationHeader(baseLogUrl);
           expect(res.headers['x-documentation-url']).not.toBe(logUrl);
+
           logUrl = res.headers['x-documentation-url'];
+
           expect(logUrl).toBeDefined();
         });
     });
 
-    it('should clear out the queue when sent', function () {
+    it('should clear out the queue when sent', () => {
       expect.assertions(24);
+
       const numberOfLogs = 20;
       const numberOfMocks = 4;
       const bufferLength = numberOfLogs / numberOfMocks;
@@ -487,7 +532,9 @@ describe('#metrics', function () {
             // Ensure that our executed requests and the buffered queue they're in remain unique.
             body.forEach((log: unknown) => {
               const requestHash = crypto.createHash('md5').update(JSON.stringify(log)).digest('hex');
+
               expect(seenLogs).not.toContain(requestHash);
+
               seenLogs.push(requestHash);
             });
 
@@ -508,15 +555,15 @@ describe('#metrics', function () {
       app.get('/test', (req, res) => res.sendStatus(200));
 
       return Promise.all(
-        [...new Array(numberOfLogs).keys()].map(i => {
+        Array.from({ length: numberOfLogs }, (_, i) => {
           return request(app).get(`/test?log=${i}`).expect(200);
         }),
       );
     });
   });
 
-  describe('#baseLogUrl', function () {
-    beforeEach(function () {
+  describe('#baseLogUrl', () => {
+    beforeEach(() => {
       server.use(
         http.post(`${config.host}/v1/request`, ({ request: req }) => {
           if (doMetricsHeadersMatch(req.headers)) {
@@ -528,8 +575,9 @@ describe('#metrics', function () {
       );
     });
 
-    it('should fetch the `baseLogUrl` if not passed', function () {
+    it('should fetch the `baseLogUrl` if not passed', () => {
       expect.assertions(1);
+
       // Invalidating the cache so we do a fetch from the API
       getCache(apiKey);
       const lastUpdated = new Date();
@@ -546,7 +594,7 @@ describe('#metrics', function () {
         // We have to delay the response here so that the request to fetch
         // the base url has a chance to resolve. We may have to figure out
         // a better way to do this in future
-        return setTimeout(function () {
+        return setTimeout(() => {
           res.sendStatus(200);
         }, 50);
       });
@@ -559,8 +607,9 @@ describe('#metrics', function () {
         });
     });
 
-    it('should set x-documentation-url if `baseLogUrl` is passed', function () {
+    it('should set x-documentation-url if `baseLogUrl` is passed', () => {
       expect.assertions(1);
+
       const app = express();
       app.use((req, res, next) => {
         readmeio.log(apiKey, req, res, incomingGroup, { baseLogUrl });
@@ -575,7 +624,7 @@ describe('#metrics', function () {
     });
   });
 
-  describe('`res._body`', function () {
+  describe('`res._body`', () => {
     const responseBody = { a: 1, b: 2, c: 3 };
 
     function createMock() {
@@ -584,6 +633,7 @@ describe('#metrics', function () {
           const body = (await req.json()) as OutgoingLogBody[];
           if (doMetricsHeadersMatch(req.headers)) {
             expect(body[0].request.log.entries[0].response.content.text).toStrictEqual(JSON.stringify(responseBody));
+
             return new HttpResponse(null, { status: 200 });
           }
 
@@ -592,8 +642,9 @@ describe('#metrics', function () {
       );
     }
 
-    it('should buffer up res.write() calls', function () {
+    it('should buffer up res.write() calls', () => {
       expect.assertions(1);
+
       createMock();
       const app = express();
       app.use((req, res, next) => {
@@ -610,8 +661,9 @@ describe('#metrics', function () {
       return request(app).get('/test').expect(200);
     });
 
-    it('should buffer up res.end() calls', function () {
+    it('should buffer up res.end() calls', () => {
       expect.assertions(1);
+
       createMock();
       const app = express();
       app.use((req, res, next) => {
@@ -623,8 +675,9 @@ describe('#metrics', function () {
       return request(app).get('/test').expect(200);
     });
 
-    it('should work for res.send() calls', function () {
+    it('should work for res.send() calls', () => {
       expect.assertions(1);
+
       createMock();
       const app = express();
       app.use((req, res, next) => {
@@ -637,27 +690,13 @@ describe('#metrics', function () {
     });
   });
 
-  describe('`req.body`', function () {
-    function createMock(checkLocation: 'params' | 'text', requestBody: unknown) {
-      return server.use(
-        http.post(`${config.host}/v1/request`, async ({ request: req }) => {
-          const body = (await req.json()) as OutgoingLogBody[];
-          if (doMetricsHeadersMatch(req.headers)) {
-            expect(body[0].request.log.entries[0].request.postData?.[checkLocation]).toStrictEqual(requestBody);
-            return new HttpResponse(null, { status: 200 });
-          }
-
-          return new HttpResponse(null, { status: 500 });
-        }),
-      );
-    }
-
-    it('should accept multipart/form-data', function () {
+  describe('`req.body`', () => {
+    it('should accept multipart/form-data', () => {
       expect.assertions(1);
 
       // If the request body for a multipart/form-data request comes in as an object (as it does with the express
       // middleware) we expect it to be recorded json encoded
-      createMock('text', JSON.stringify({ password: '123456', apiKey: 'abc', another: 'Hello world' }));
+      mockPostDataRequest('text', JSON.stringify({ password: '123456', apiKey: 'abc', another: 'Hello world' }));
       const app = express();
       app.use((req, res, next) => {
         readmeio.log(apiKey, req, res, incomingGroup);

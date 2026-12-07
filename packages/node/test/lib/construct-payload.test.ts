@@ -17,14 +17,14 @@ function createApp(options?: LogOptions, payloadData?: PayloadData) {
     let body = '';
     let parsedBody: Record<string, unknown> | undefined;
 
-    req.on('readable', function () {
+    req.on('readable', () => {
       const chunk = req.read();
       if (chunk) {
         body += chunk;
       }
     });
 
-    req.on('end', function () {
+    req.on('end', () => {
       res.setHeader('Content-Type', 'application/json');
 
       if (req.headers['content-type'] === 'application/json') {
@@ -41,7 +41,7 @@ function createApp(options?: LogOptions, payloadData?: PayloadData) {
   return createServer(requestListener);
 }
 
-describe('constructPayload()', function () {
+describe('constructPayload()', () => {
   const group = {
     apiKey: 'user_api_key',
     label: 'label',
@@ -50,7 +50,7 @@ describe('constructPayload()', function () {
     responseEndDateTime: new Date('Mon Sep 27 2021 14:40:40 GMT-0400'),
   };
 
-  it('should convert apiKey should take precedence over id field', function () {
+  it('should convert apiKey should take precedence over id field', () => {
     return request(createApp(undefined, group))
       .post('/')
       .expect(({ body }) => {
@@ -59,7 +59,7 @@ describe('constructPayload()', function () {
       });
   });
 
-  it('should still support id even though it has been deprecated in favor of apiKey', function () {
+  it('should still support id even though it has been deprecated in favor of apiKey', () => {
     const groupAlt = {
       apiKey: 'user_api_key',
       label: 'label',
@@ -76,7 +76,7 @@ describe('constructPayload()', function () {
       });
   });
 
-  it('should construct a har file from the request/response', function () {
+  it('should construct a har file from the request/response', () => {
     return request(createApp({ denylist: ['password'] }, group))
       .post('/')
       .send({ password: '123456' })
@@ -89,7 +89,7 @@ describe('constructPayload()', function () {
       });
   });
 
-  it('#creator', function () {
+  it('#creator', () => {
     return request(createApp(undefined, group))
       .post('/')
       .expect(({ body }) => {
@@ -101,7 +101,7 @@ describe('constructPayload()', function () {
       });
   });
 
-  it('#clientIPAddress', function () {
+  it('#clientIPAddress', () => {
     return request(createApp(undefined, group))
       .post('/')
       .expect(({ body }) => {
@@ -109,7 +109,7 @@ describe('constructPayload()', function () {
       });
   });
 
-  it('#pageref should be `req.route.path`', function () {
+  it('#pageref should be `req.route.path`', () => {
     return request(createApp(undefined, group))
       .post('/')
       .expect(({ body }) => {
@@ -117,7 +117,7 @@ describe('constructPayload()', function () {
       });
   });
 
-  it('#pageref baseurl should be included as well', function () {
+  it('#pageref baseurl should be included as well', () => {
     return request(createApp(undefined, group))
       .post('/test-base-path/a')
       .expect(({ body }) => {
@@ -125,7 +125,7 @@ describe('constructPayload()', function () {
       });
   });
 
-  it('#startedDateTime', function () {
+  it('#startedDateTime', () => {
     return request(createApp(undefined, group))
       .post('/')
       .expect(({ body }) => {
@@ -135,7 +135,7 @@ describe('constructPayload()', function () {
       });
   });
 
-  it('#time', function () {
+  it('#time', () => {
     return request(createApp(undefined, group))
       .post('/')
       .expect(({ body }) => {

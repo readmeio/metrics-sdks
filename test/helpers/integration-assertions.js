@@ -63,7 +63,7 @@ export async function assertToHaveHARRequest(har) {
       error += `· [${e.dataPath}] ${e.message}\n`;
     });
 
-    throw new Error(error);
+    throw new Error(error, { cause: err });
   }
 }
 
@@ -90,6 +90,6 @@ export async function assertToHaveHARResponse(har) {
       error += `· [${e.dataPath}] ${e.message}\n`;
     });
 
-    throw new Error(error);
+    throw new Error(error, { cause: err });
   }
 }

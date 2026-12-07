@@ -5,8 +5,8 @@ import { describe, it, expect } from 'vitest';
 const PORT = 8000; // SDK HTTP server port
 const randomAPIKey = 'rdme_abcdefghijklmnopqrstuvwxyz'; // This must match what's in `docker-compose.yml`.
 
-describe('Metrics SDK Webhook Integration Tests', function () {
-  it('should return with a 401 if the signature is empty/missing', async function () {
+describe('Metrics SDK Webhook Integration Tests', () => {
+  it('should return with a 401 if the signature is empty/missing', async () => {
     const response = await fetch(`http://localhost:${PORT}/webhook`, {
       method: 'post',
       headers: {
@@ -18,10 +18,11 @@ describe('Metrics SDK Webhook Integration Tests', function () {
     expect(response.status).to.equal(401);
 
     const responseBody = await response.json();
+
     expect(responseBody.error).to.equal('Missing Signature');
   });
 
-  it('should return an error with an expired signature', async function () {
+  it('should return an error with an expired signature', async () => {
     // The expiry time for the HMAC is 30 mins, so here we're
     // creating an expired one which is 40 mins old
     const FORTY_MIN = 40 * 60 * 1000;
@@ -45,10 +46,11 @@ describe('Metrics SDK Webhook Integration Tests', function () {
     expect(response.status).to.equal(401);
 
     const responseBody = await response.json();
+
     expect(responseBody.error).to.equal('Expired Signature');
   });
 
-  it('should return with a 401 if the signature is not correct', async function () {
+  it('should return with a 401 if the signature is not correct', async () => {
     const response = await fetch(`http://localhost:${PORT}/webhook`, {
       method: 'post',
       headers: {
@@ -61,10 +63,11 @@ describe('Metrics SDK Webhook Integration Tests', function () {
     expect(response.status).to.equal(401);
 
     const responseBody = await response.json();
+
     expect(responseBody.error).to.equal('Invalid Signature');
   });
 
-  it('should return with a user object if the signature is correct', async function () {
+  it('should return with a user object if the signature is correct', async () => {
     const time = Date.now();
     const body = {
       email: 'dom@readme.io',
@@ -85,6 +88,7 @@ describe('Metrics SDK Webhook Integration Tests', function () {
     expect(response.status).to.equal(200);
 
     const responseBody = await response.json();
+
     expect(responseBody).to.deep.equal({
       petstore_auth: 'default-key',
       basic_auth: { user: 'user', pass: 'pass' },

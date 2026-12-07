@@ -14,8 +14,8 @@ app.get('/', (req, res) => {
 app.listen(8000);
 `;
 
-describe('code-converter', function () {
-  it('should convert code to a CodeBuilder instance', function () {
+describe('code-converter', () => {
+  it('should convert code to a CodeBuilder instance', () => {
     expect(codeConverter(codeSample)).to.toMatchSnapshot();
   });
 });

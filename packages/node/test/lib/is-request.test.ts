@@ -4,8 +4,8 @@ import { describe, it, expect } from 'vitest';
 
 import isRequest from '../../src/lib/is-request';
 
-describe('isRequest', function () {
-  it('should detect `text/plain', function () {
+describe('isRequest', () => {
+  it('should detect `text/plain', () => {
     const req = new MockReq({
       method: 'post',
       url: '/anything',
@@ -21,7 +21,7 @@ describe('isRequest', function () {
     expect(isRequest(req, 'text/*')).toBe(true);
   });
 
-  it('should detect vendored json', function () {
+  it('should detect vendored json', () => {
     const req = new MockReq({
       method: 'post',
       url: '/anything',
@@ -38,7 +38,7 @@ describe('isRequest', function () {
     expect(isRequest(req, '+json')).toBe(true);
   });
 
-  it('should detect `application/x-www-form-urlencoded`', function () {
+  it('should detect `application/x-www-form-urlencoded`', () => {
     const payload = new URLSearchParams();
     payload.append('user', 'buster');
 

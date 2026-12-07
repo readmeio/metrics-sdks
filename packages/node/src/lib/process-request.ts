@@ -217,7 +217,6 @@ export default function processRequest(
   } as const;
 
   if (typeof requestData.postData === 'undefined') {
-    // eslint-disable-next-line @typescript-eslint/no-unused-vars
     const { postData: postDataToBeOmitted, ...remainingRequestData } = requestData;
     return remainingRequestData;
   }

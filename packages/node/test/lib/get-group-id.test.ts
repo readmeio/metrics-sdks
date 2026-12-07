@@ -24,27 +24,32 @@ describe('#getGroupByApiKey', () => {
   it('returns undefined when no user is passed', () => {
     // @ts-expect-error deliberately passing in bad data
     const groupId = getGroupByApiKey(undefined, 'requestApiKey');
+
     expect(groupId).toBeUndefined();
   });
 
   it('returns undefined for a user without a keys array', () => {
     const groupId = getGroupByApiKey({} as GroupingObject, 'requestApiKey');
+
     expect(groupId).toBeUndefined();
   });
 
   it('returns undefined for a user with a null keys array', () => {
     // @ts-expect-error deliberately passing in bad data
     const groupId = getGroupByApiKey(mockUser(null), 'requestApiKey');
+
     expect(groupId).toBeUndefined();
   });
 
   it('returns undefined for a user with an object as the keys array', () => {
     const groupId = getGroupByApiKey({ keys: {} } as GroupingObject, 'requestApiKey');
+
     expect(groupId).toBeUndefined();
   });
 
   it('returns undefined for a user with a string as the keys array', () => {
     const groupId = getGroupByApiKey({ keys: 'broken' as unknown } as GroupingObject, 'requestApiKey');
+
     expect(groupId).toBeUndefined();
   });
 

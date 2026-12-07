@@ -17,11 +17,11 @@ function testResponse(
   const requestListener = function (req: http.IncomingMessage, res: TestServerResponse) {
     // Have to do this otherwise the request is never read
     // and the tests timeout
-    req.on('readable', function () {
+    req.on('readable', () => {
       // no-op
     });
 
-    req.on('end', function () {
+    req.on('end', () => {
       res.setHeader('Content-Type', resContentType);
       res.setHeader('etag', 'ajh4kjthklu3qa4h5tkjlha3214');
       res.setHeader('last-modified', 'Thu, 01 Jan 1970 00:00:00 GMT');
@@ -38,10 +38,10 @@ function testResponse(
   return request(http.createServer(requestListener)).post('/').expect(200);
 }
 
-describe('processResponse()', function () {
-  describe('options', function () {
-    describe('blacklist/whitelist in body', function () {
-      it('should strip blacklisted properties in body', function () {
+describe('processResponse()', () => {
+  describe('options', () => {
+    describe('blacklist/whitelist in body', () => {
+      it('should strip blacklisted properties in body', () => {
         return testResponse(
           res => {
             expect(
@@ -52,7 +52,7 @@ describe('processResponse()', function () {
         );
       });
 
-      it('should strip blacklisted nested properties in body', function () {
+      it('should strip blacklisted nested properties in body', () => {
         return testResponse(
           res => {
             expect(processResponse(res, res.__bodyCache, { blacklist: ['a.b.c'] }).content.text).toStrictEqual(
@@ -63,7 +63,7 @@ describe('processResponse()', function () {
         );
       });
 
-      it('should only send whitelisted properties in body', function () {
+      it('should only send whitelisted properties in body', () => {
         return testResponse(
           res => {
             expect(
@@ -74,7 +74,7 @@ describe('processResponse()', function () {
         );
       });
 
-      it('should only send whitelisted nested properties in body', function () {
+      it('should only send whitelisted nested properties in body', () => {
         return testResponse(
           res => {
             expect(processResponse(res, res.__bodyCache, { whitelist: ['a.b.c'] }).content.text).toStrictEqual(
@@ -85,7 +85,7 @@ describe('processResponse()', function () {
         );
       });
 
-      it('should ignore whitelist if blacklist is present', function () {
+      it('should ignore whitelist if blacklist is present', () => {
         return testResponse(
           res => {
             expect(
@@ -100,8 +100,8 @@ describe('processResponse()', function () {
       });
     });
 
-    describe('blacklist/whitelist in headers', function () {
-      it('should strip blacklisted properties in headers', function () {
+    describe('blacklist/whitelist in headers', () => {
+      it('should strip blacklisted properties in headers', () => {
         return testResponse(res => {
           expect(processResponse(res, res.__bodyCache, { blacklist: ['etag', 'content-type'] }).headers).toStrictEqual([
             { name: 'last-modified', value: 'Thu, 01 Jan 1970 00:00:00 GMT' },
@@ -109,7 +109,7 @@ describe('processResponse()', function () {
         });
       });
 
-      it('should only send whitelisted properties in headers', function () {
+      it('should only send whitelisted properties in headers', () => {
         return testResponse(res => {
           expect(processResponse(res, res.__bodyCache, { whitelist: ['last-modified'] }).headers).toStrictEqual([
             { name: 'last-modified', value: 'Thu, 01 Jan 1970 00:00:00 GMT' },
@@ -118,8 +118,8 @@ describe('processResponse()', function () {
       });
     });
 
-    describe('blacklist/whitelist in headers and body', function () {
-      it('should strip blacklisted properties in headers and body', function () {
+    describe('blacklist/whitelist in headers and body', () => {
+      it('should strip blacklisted properties in headers and body', () => {
         return testResponse(
           res => {
             const processed = processResponse(res, res.__bodyCache, {
@@ -134,7 +134,7 @@ describe('processResponse()', function () {
         );
       });
 
-      it('should whitelist properties in headers and body', function () {
+      it('should whitelist properties in headers and body', () => {
         return testResponse(
           res => {
             const processed = processResponse(res, res.__bodyCache, {
@@ -149,7 +149,7 @@ describe('processResponse()', function () {
         );
       });
 
-      it('should ignore whitelist if there are blacklisted properties in headers and body', function () {
+      it('should ignore whitelist if there are blacklisted properties in headers and body', () => {
         return testResponse(
           res => {
             const processed = processResponse(res, res.__bodyCache, {
@@ -166,7 +166,7 @@ describe('processResponse()', function () {
       });
     });
 
-    it('should not be applied for plain text bodies', function () {
+    it('should not be applied for plain text bodies', () => {
       const body = 'hello world: dasdsas';
       return testResponse(
         res => {
@@ -180,19 +180,19 @@ describe('processResponse()', function () {
     });
   });
 
-  it('#status', function () {
+  it('#status', () => {
     return testResponse(res => {
       expect(processResponse(res, res.__bodyCache).status).toBe(200);
     });
   });
 
-  it('#statusText', function () {
+  it('#statusText', () => {
     return testResponse(res => {
       expect(processResponse(res, res.__bodyCache).statusText).toBe('OK');
     });
   });
 
-  it('#headers', function () {
+  it('#headers', () => {
     return testResponse(res => {
       expect(processResponse(res).headers.filter(header => header.name !== 'date')).toStrictEqual([
         {
@@ -211,28 +211,28 @@ describe('processResponse()', function () {
     });
   });
 
-  describe('#content', function () {
-    it('#size', function () {
+  describe('#content', () => {
+    it('#size', () => {
       const body = JSON.stringify({ a: 1, b: 2, c: 3 });
       return testResponse(res => {
         expect(processResponse(res, res.__bodyCache).content.size).toBe(JSON.stringify(body).length);
       }, JSON.stringify(body));
     });
 
-    it('#mimeType', function () {
+    it('#mimeType', () => {
       return testResponse(res => {
         expect(processResponse(res, res.__bodyCache).content.mimeType).toBe('application/json');
       });
     });
 
-    it('#text', function () {
+    it('#text', () => {
       const body = JSON.stringify({ a: 1, b: 2, c: 3 });
       return testResponse(res => {
         expect(processResponse(res, res.__bodyCache).content.text).toStrictEqual(body);
       }, body);
     });
 
-    it('#text should work with plain text body', function () {
+    it('#text should work with plain text body', () => {
       const body = 'hello world: dasdsas';
       return testResponse(
         res => {
