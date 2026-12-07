@@ -37,11 +37,14 @@ setup(
         "Programming Language :: Python :: 3.14",
         "Programming Language :: Python :: 3.15",
     ],
-    # Floors are the current releases that declare support through Python 3.15
-    # (Django 6.1 does; 5.2 is the newest line that still installs on 3.11).
+    # Django 6.1 is the first release with Python 3.15 support. 5.2 remains
+    # valid on 3.11–3.14, including an already-installed 5.2.
     install_requires=["requests>=2.34.2", "Werkzeug>=3.1.9"],
     extras_require={
         "Flask": ["Flask>=3.1.3"],
-        "Django": ["Django>=5.2.10"],
+        "Django": [
+            "Django>=6.1.4; python_version >= '3.15'",
+            "Django>=5.2.10; python_version < '3.15'",
+        ],
     },
 )

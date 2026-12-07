@@ -1,18 +1,41 @@
 from datetime import UTC, datetime, timedelta
+import sys
 import time
 from unittest.mock import Mock, AsyncMock
 
+import django
 import pytest
+from django.apps import apps
+from django.conf import settings
+from django.http import HttpResponse
+from django.test import AsyncRequestFactory, RequestFactory
 
 from readme_metrics import MetricsApiConfig
 from readme_metrics.django import MetricsMiddleware
 from readme_metrics.ResponseInfoWrapper import ResponseInfoWrapper
+
+if not settings.configured:
+    settings.configure(SECRET_KEY="test", ALLOWED_HOSTS=["testserver"])
+if not apps.ready:
+    django.setup()
 
 mock_config = MetricsApiConfig(
     "README_API_KEY",
     lambda req: {"id": "123", "label": "testuser", "email": "user@email.com"},
     buffer_length=1000,
 )
+
+
+def _django_view(request):  # pylint: disable=unused-argument
+    return HttpResponse(
+        b'{"message":"hello world"}',
+        status=200,
+        headers={"X-Header": "X Value!"},
+    )
+
+
+async def _django_async_view(request):
+    return _django_view(request)
 
 
 class TestDjangoMiddleware:
@@ -100,3 +123,45 @@ class TestDjangoMiddleware:
         request.method = "OPTIONS"
         middleware(request)
         assert not middleware.metrics_core.process.called
+
+    def test_real_request(self):
+        # Python 3.11 resolves the Django extra to 5.2. Newer Pythons get 6.1,
+        # the first release that supports 3.15.
+        if sys.version_info < (3, 12):
+            assert django.VERSION[:2] == (5, 2)
+        else:
+            assert django.VERSION[:2] >= (6, 1)
+
+        middleware = MetricsMiddleware(_django_view, config=mock_config)
+        middleware.metrics_core = Mock()
+        request = RequestFactory().post(
+            "/",
+            data=b'{"ok":true}',
+            content_type="application/json",
+        )
+        response = middleware(request)
+
+        assert response.status_code == 200
+        assert response.content == b'{"message":"hello world"}'
+        middleware.metrics_core.process.assert_called_once()
+        recorded_request, info = middleware.metrics_core.process.call_args[0]
+        assert recorded_request is request
+        assert isinstance(info, ResponseInfoWrapper)
+        assert info.body == '{"message":"hello world"}'
+        assert info.status == 200
+        assert info.headers.get("X-Header") == "X Value!"
+        assert getattr(request, "rm_body") == b'{"ok":true}'
+
+    @pytest.mark.asyncio
+    async def test_real_async_request(self):
+        middleware = MetricsMiddleware(_django_async_view, config=mock_config)
+        middleware.metrics_core = Mock()
+        request = AsyncRequestFactory().get("/")
+        response = await middleware(request)
+
+        assert response.status_code == 200
+        assert response.content == b'{"message":"hello world"}'
+        middleware.metrics_core.process.assert_called_once()
+        recorded_request, info = middleware.metrics_core.process.call_args[0]
+        assert recorded_request is request
+        assert info.body == '{"message":"hello world"}'
