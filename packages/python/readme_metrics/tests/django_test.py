@@ -43,7 +43,9 @@ class TestDjangoMiddleware:
         assert hasattr(request, "rm_start_dt")
         req_start_dt = datetime.strptime(request.rm_start_dt, "%Y-%m-%dT%H:%M:%SZ")
         current_dt = datetime.now(UTC).replace(tzinfo=None)
-        assert abs(current_dt - req_start_dt) < timedelta(seconds=1)
+        # The stored timestamp has second precision, so this can read as just
+        # over one second when the check crosses a second boundary.
+        assert abs(current_dt - req_start_dt) < timedelta(seconds=2)
 
         # the middleware should set request.rm_start_ts to roughly the current
         # unix timestamp, in milliseconds
