@@ -70,7 +70,8 @@ class Metrics
         $this->curl_handler = new CurlMultiHandler();
         $this->client = (isset($options['client'])) ? $options['client'] : new Client([
             'handler' => HandlerStack::create($this->curl_handler),
-            'base_uri' => env('README_METRICS_SERVER', self::METRICS_SERVER),
+            // Integration tests override the metrics host with this environment variable.
+            'base_uri' => self::getMetricsServer(),
             'timeout' => $curl_timeout,
         ]);
 
@@ -174,8 +175,13 @@ class Metrics
         $cache = new \stdClass();
         if (file_exists($cache_file)) {
             try {
-                $cache = file_get_contents($cache_file);
-                $cache = json_decode($cache);
+                $raw = file_get_contents($cache_file);
+                if (is_string($raw)) {
+                    $decoded = json_decode($raw);
+                    if (is_object($decoded)) {
+                        $cache = $decoded;
+                    }
+                }
             } catch (\Exception $e) {
                 // If we can't decode the cache then we should act as if it doesn't exist and let it rehydrate itself.
             }
@@ -229,10 +235,34 @@ class Metrics
                 $cache->last_updated = (time() - 86400) + 120;
             }
 
-            file_put_contents($cache_file, json_encode($cache));
+            $encoded = json_encode($cache);
+            if (is_string($encoded)) {
+                file_put_contents($cache_file, $encoded);
+            }
         }
 
         return $cache->base_url;
+    }
+
+    /**
+     * Resolve the metrics host, honoring a `README_METRICS_SERVER` override. Like Laravel's `env()` helper this checks
+     * `$_ENV` and `$_SERVER` before `getenv()`, so `.env` values still apply when `putenv()` is disabled.
+     */
+    private static function getMetricsServer(): string
+    {
+        $candidates = [
+            $_ENV['README_METRICS_SERVER'] ?? null,
+            $_SERVER['README_METRICS_SERVER'] ?? null,
+            getenv('README_METRICS_SERVER'),
+        ];
+
+        foreach ($candidates as $value) {
+            if (is_string($value) && $value !== '') {
+                return $value;
+            }
+        }
+
+        return self::METRICS_SERVER;
     }
 
     /**
@@ -246,7 +276,7 @@ class Metrics
         $cache_key = join('-', [
             str_replace('/', '_', self::PACKAGE_NAME),
             $this->package_version,
-            md5($this->api_key)
+            hash('sha256', $this->api_key)
         ]);
 
         // Replace potentially unsafe characters in the cache key so it can be safely used as a filename on the server.
