@@ -1,5 +1,8 @@
 FROM node:22
 
+# node:22 ships npm 10, which crashes while resolving this package's peer tree.
+RUN npm install -g npm@11.19.1
+
 ADD packages/node /src/packages/node
 
 # Build Node SDK
