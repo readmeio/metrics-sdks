@@ -380,6 +380,64 @@ class PayloadTest extends \PHPUnit\Framework\TestCase
         $this->assertArrayNotHasKey('text', $har_request['postData']);
     }
 
+    #[Group('create')]
+    public function testCreateWithMultipartRequestWithArrayOfFiles(): void
+    {
+        $file = self::MOCK_FILES_PARAMS['testfileparam'];
+        $request = $this->getMockRequest(
+            content_type: 'multipart/form-data',
+            method: 'post',
+            files: ['attachments' => [$file, $file]]
+        );
+
+        $payload = $this->payload->create('fake-uuid', $request, $this->getMockJsonResponse());
+        $params = $payload['request']['log']['entries'][0]['request']['postData']['params'];
+
+        $this->assertSame(['attachments[0]', 'attachments[1]'], array_column($params, 'name'));
+        $this->assertSame(['owlbert.png', 'owlbert.png'], array_column($params, 'fileName'));
+        $this->assertSame(
+            file_get_contents(__DIR__ . '/../datasets/owlbert.dataurl.txt'),
+            $params[0]['value']
+        );
+    }
+
+    /**
+     * @return array<string, array{0: string, 1: string}>
+     */
+    public static function providerUnparseableJsonBodies(): array
+    {
+        return [
+            'empty body' => ['', '[]'],
+            'malformed JSON' => ['{bad', '[]'],
+            // Laravel casts a scalar JSON body to an array when it parses the request.
+            'scalar JSON' => ['123', '[123]'],
+        ];
+    }
+
+    #[Group('create')]
+    #[DataProvider('providerUnparseableJsonBodies')]
+    public function testCreateWithUnparseableJsonBody(string $body, string $expected): void
+    {
+        $request = new Request();
+        $request = $request->createFromBase(
+            \Symfony\Component\HttpFoundation\Request::create(
+                'https://api.example.com/v1/user/',
+                'POST',
+                [],
+                [],
+                [],
+                ['CONTENT_TYPE' => 'application/json', 'REMOTE_ADDR' => '8.8.8.8'],
+                $body
+            )
+        );
+
+        $payload = $this->payload->create('fake-uuid', $request, $this->getMockJsonResponse());
+        $post_data = $payload['request']['log']['entries'][0]['request']['postData'];
+
+        $this->assertSame('application/json', $post_data['mimeType']);
+        $this->assertSame($expected, $post_data['text']);
+    }
+
     #[Group('errorHandling')]
     public function testCreateShouldThrowErrorIfGroupFunctionDoesNotReturnExpectedPayload(): void
     {

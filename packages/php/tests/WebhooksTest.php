@@ -37,6 +37,18 @@ class WebhooksTest extends \PHPUnit\Framework\TestCase
     }
 
     #[Group('verify')]
+    public function testVerifyFailsIfSignatureHasNoValue(): void
+    {
+        $this->expectException(MetricsException::class);
+        $this->expectExceptionMessage('Invalid Signature');
+
+        $body = ['email' => 'marc@readme.io'];
+        $time = floor(microtime(true) * 1000);
+
+        Webhooks::verify($body, 't=' . $time . ',v0', 'docs4dayz');
+    }
+
+    #[Group('verify')]
     public function testVerifyFailsIfTimestampIsTooOld(): void
     {
         $this->expectException(MetricsException::class);

@@ -125,11 +125,15 @@ class Payload
                         $read = stream_get_contents($contentRaw);
                         $contentRaw = is_string($read) ? $read : '';
                     }
-                    $content = json_decode($contentRaw, true);
-                    $content = $this->sanitizeInputPerConfig($content);
-                    $content = json_encode($content);
-                } catch (\Exception $e) {
-                    $content = $request->all();
+                    $decoded = json_decode($contentRaw, true);
+
+                    // An empty, malformed or scalar JSON body has nothing to sanitize, so we fall back to whatever
+                    // Laravel parsed out of the request.
+                    $content = is_array($decoded)
+                        ? json_encode($this->sanitizeInputPerConfig($decoded))
+                        : json_encode($this->sanitizeInputPerConfig($request->all()));
+                } catch (\Throwable $e) {
+                    $content = json_encode($request->all());
                 }
 
                 $post_data = [
@@ -304,9 +308,8 @@ class Payload
      */
     protected static function convertFileObjectForArray(array $input): array
     {
-        return array_map(function ($key) use ($input) {
-            /** @var \Illuminate\Http\UploadedFile */
-            $file = $input[$key];
+        return array_map(function (array $entry) {
+            [$key, $file] = $entry;
 
             $mimeType = $file->getMimeType();
             $contents = file_get_contents($file->getPathname());
@@ -323,7 +326,28 @@ class Payload
                 'fileName' => $file->getClientOriginalName(),
                 'contentType' => $mimeType
             ];
-        }, array_keys($input));
+        }, static::flattenFiles($input));
+    }
+
+    /**
+     * Flatten a nested `allFiles()` array, like the one an `attachments[]` field produces, into a list of
+     * `[name, file]` pairs. Nested files are named the way they were sent, like `attachments[0]`.
+     *
+     * @return list<array{0: string, 1: \Illuminate\Http\UploadedFile}>
+     */
+    private static function flattenFiles(array $input, ?string $prefix = null): array
+    {
+        $files = [];
+        foreach ($input as $key => $value) {
+            $name = $prefix === null ? (string) $key : $prefix . '[' . $key . ']';
+            if (is_array($value)) {
+                $files = array_merge($files, static::flattenFiles($value, $name));
+            } elseif ($value instanceof \Illuminate\Http\UploadedFile) {
+                $files[] = [$name, $value];
+            }
+        }
+
+        return $files;
     }
 
     /**

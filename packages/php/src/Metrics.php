@@ -70,10 +70,8 @@ class Metrics
         $this->curl_handler = new CurlMultiHandler();
         $this->client = (isset($options['client'])) ? $options['client'] : new Client([
             'handler' => HandlerStack::create($this->curl_handler),
-            // Integration tests override the metrics host with this process environment variable.
-            'base_uri' => ($metricsServer = getenv('README_METRICS_SERVER')) !== false && $metricsServer !== ''
-                ? $metricsServer
-                : self::METRICS_SERVER,
+            // Integration tests override the metrics host with this environment variable.
+            'base_uri' => self::getMetricsServer(),
             'timeout' => $curl_timeout,
         ]);
 
@@ -244,6 +242,27 @@ class Metrics
         }
 
         return $cache->base_url;
+    }
+
+    /**
+     * Resolve the metrics host, honoring a `README_METRICS_SERVER` override. Like Laravel's `env()` helper this checks
+     * `$_ENV` and `$_SERVER` before `getenv()`, so `.env` values still apply when `putenv()` is disabled.
+     */
+    private static function getMetricsServer(): string
+    {
+        $candidates = [
+            $_ENV['README_METRICS_SERVER'] ?? null,
+            $_SERVER['README_METRICS_SERVER'] ?? null,
+            getenv('README_METRICS_SERVER'),
+        ];
+
+        foreach ($candidates as $value) {
+            if (is_string($value) && $value !== '') {
+                return $value;
+            }
+        }
+
+        return self::METRICS_SERVER;
     }
 
     /**

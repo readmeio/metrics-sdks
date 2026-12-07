@@ -12,9 +12,17 @@ class Middleware
         $apiKey = config('readme.api_key');
         /** @var mixed $groupHandler */
         $groupHandler = config('readme.group_handler');
-        if (!is_string($apiKey) || !is_string($groupHandler) || !is_a($groupHandler, Handler::class, true)) {
+        // Only `constructGroup()` is ever called on the group handler, so accept any class that has it rather than
+        // requiring it to formally implement `ReadMe\Handler`.
+        if (
+            !is_string($apiKey) ||
+            !is_string($groupHandler) ||
+            !class_exists($groupHandler) ||
+            !method_exists($groupHandler, 'constructGroup')
+        ) {
             throw new MetricsException(
-                'ReadMe metrics is not configured. Set `readme.api_key` and a `readme.group_handler` that implements '
+                'ReadMe metrics is not configured. Set `readme.api_key` and a `readme.group_handler` class with a '
+                . 'static `constructGroup()` method, such as one that implements '
                 . Handler::class
                 . '.'
             );
@@ -25,8 +33,9 @@ class Middleware
             $groupHandler,
             [
                 'development_mode' => config('readme.development_mode', false),
-                'blacklist' => config('readme.blacklist', []),
-                'whitelist' => config('readme.whitelist', []),
+                // `blacklist` and `whitelist` are the config keys from before they were renamed.
+                'denylist' => config('readme.denylist') ?? config('readme.blacklist', []),
+                'allowlist' => config('readme.allowlist') ?? config('readme.whitelist', []),
                 'base_log_url' => config('readme.base_log_url'),
             ]
         );

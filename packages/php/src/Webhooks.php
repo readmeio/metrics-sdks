@@ -15,12 +15,13 @@ class Webhooks
 
         $expectedScheme = 'v0';
         $sig = array_reduce(explode(',', $signature), function ($accum, $item) use ($expectedScheme): array {
-            $kv = explode('=', $item);
+            $kv = explode('=', $item, 2);
+            $value = $kv[1] ?? '';
 
             if ($kv[0] === 't') {
-                $accum['time'] = (int)$kv[1];
+                $accum['time'] = (int) $value;
             } elseif ($kv[0] === $expectedScheme) {
-                $accum['readmeSignature'] = $kv[1];
+                $accum['readmeSignature'] = $value;
             }
 
             return $accum;
@@ -43,7 +44,7 @@ class Webhooks
         }
         $unsigned = $sig['time'] . '.' . $encoded;
         $verifySignature = hash_hmac('sha256', $unsigned, $secret);
-        if (!hash_equals($verifySignature, $sig['readmeSignature'])) {
+        if (!hash_equals($verifySignature, (string) $sig['readmeSignature'])) {
             throw new MetricsException('Invalid Signature');
         }
 
