@@ -28,14 +28,19 @@ class Middleware
             );
         }
 
+        // `blacklist` and `whitelist` are the config keys from before they were renamed.
+        /** @var mixed $denylist */
+        $denylist = config('readme.denylist');
+        /** @var mixed $allowlist */
+        $allowlist = config('readme.allowlist');
+
         $this->metrics = new Metrics(
             $apiKey,
             $groupHandler,
             [
                 'development_mode' => config('readme.development_mode', false),
-                // `blacklist` and `whitelist` are the config keys from before they were renamed.
-                'denylist' => config('readme.denylist') ?? config('readme.blacklist', []),
-                'allowlist' => config('readme.allowlist') ?? config('readme.whitelist', []),
+                'denylist' => is_array($denylist) ? $denylist : config('readme.blacklist', []),
+                'allowlist' => is_array($allowlist) ? $allowlist : config('readme.whitelist', []),
                 'base_log_url' => config('readme.base_log_url'),
             ]
         );
