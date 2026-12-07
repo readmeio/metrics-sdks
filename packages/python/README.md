@@ -19,8 +19,6 @@ With [ReadMe's Metrics API](https://readme.com) your team can get deep insights 
 - The middleware sends to ReadMe the response object that your application generates each time a user makes a request to your API. The entire response is sent, unless you allow or deny keys.
 - ReadMe populates Metrics with this information, such as which endpoint is being called, response code, and error messages. It also identifies the customer who called your API, using whichever keys in the middleware you call out as containing relevant customer info.
 
-Requires Python 3.11 through 3.15.
-
 ```bash
 pip install "readme-metrics[Django]" # Django applications
 pip install "readme-metrics[Flask]" # Flask applications
