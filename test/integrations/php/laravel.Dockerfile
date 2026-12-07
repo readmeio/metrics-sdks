@@ -3,8 +3,6 @@ FROM alpine:3.24
 ADD packages/php src/packages/php
 
 RUN apk update
-# PHP 8.5 compiles OPcache into the interpreter, so Alpine has no php85-opcache package.
-# ctype and iconv are separate packages and Composer rejects the lock without them.
 RUN apk add php85 \
     php85-ctype \
     php85-curl \
