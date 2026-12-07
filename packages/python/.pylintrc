@@ -11,5 +11,6 @@ disable=
     R0801, # duplicate-code
     R0903, # too-few-public-methods
     R0913, # too-many-arguments
+    R0917, # too-many-positional-arguments
     W0201, # attribute-defined-outside-init
     W0703, # broad-except

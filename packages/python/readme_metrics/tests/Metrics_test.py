@@ -14,7 +14,7 @@ def mock_request():
     body = json.dumps({"ok": 123, "password": 456}).encode()
     environ = Environ.MockEnviron().getEnvironForRequest(body, "POST")
     req = Request(environ)
-    req.rm_start_dt = str(datetime.datetime.utcnow())
+    req.rm_start_dt = str(datetime.datetime.now(datetime.UTC).replace(tzinfo=None))
     req.rm_start_ts = int(time.time() * 1000)
     req.rm_body = body
     return req

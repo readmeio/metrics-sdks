@@ -6,7 +6,6 @@ from fastapi.responses import JSONResponse
 
 from readme_metrics.VerifyWebhook import VerifyWebhook
 
-
 if os.getenv("README_API_KEY") is None:
     sys.stderr.write("Missing `README_API_KEY` environment variable")
     sys.stderr.flush()
