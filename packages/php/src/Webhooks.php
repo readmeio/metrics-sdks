@@ -15,12 +15,13 @@ class Webhooks
 
         $expectedScheme = 'v0';
         $sig = array_reduce(explode(',', $signature), function ($accum, $item) use ($expectedScheme): array {
-            $kv = explode('=', $item);
+            $kv = explode('=', $item, 2);
+            $value = $kv[1] ?? '';
 
             if ($kv[0] === 't') {
-                $accum['time'] = (int)$kv[1];
+                $accum['time'] = (int) $value;
             } elseif ($kv[0] === $expectedScheme) {
-                $accum['readmeSignature'] = $kv[1];
+                $accum['readmeSignature'] = $value;
             }
 
             return $accum;
@@ -29,15 +30,21 @@ class Webhooks
             'readmeSignature' => '',
         ]);
 
-        $THIRTY_MINUTES = 30 * 60 * 1000;
-        if (floor(microtime(true) * 1000) - $sig['time'] > $THIRTY_MINUTES) {
+        $thirtyMinutes = 30 * 60 * 1000;
+        $now = (int) floor(microtime(true) * 1000.0);
+        $signatureTime = (int) $sig['time'];
+        if ($now - $signatureTime > $thirtyMinutes) {
             throw new MetricsException('Expired Signature');
         }
 
         // Verify the signature is valid
-        $unsigned = $sig['time'] . '.' . json_encode($body);
+        $encoded = json_encode($body);
+        if (!is_string($encoded)) {
+            throw new MetricsException('Unable to encode webhook payload');
+        }
+        $unsigned = $sig['time'] . '.' . $encoded;
         $verifySignature = hash_hmac('sha256', $unsigned, $secret);
-        if ($verifySignature !== $sig['readmeSignature']) {
+        if (!hash_equals($verifySignature, (string) $sig['readmeSignature'])) {
             throw new MetricsException('Invalid Signature');
         }
 
