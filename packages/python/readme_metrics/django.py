@@ -1,4 +1,4 @@
-from datetime import datetime
+from datetime import UTC, datetime
 import time
 
 from django.conf import settings
@@ -28,7 +28,7 @@ class MetricsMiddleware:
 
     def preamble(self, request):
         try:
-            request.rm_start_dt = datetime.utcnow().strftime("%Y-%m-%dT%H:%M:%SZ")
+            request.rm_start_dt = datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
             request.rm_start_ts = int(time.time() * 1000)
             if request.headers.get("Content-Length") or request.body:
                 request.rm_content_length = request.headers.get("Content-Length") or "0"

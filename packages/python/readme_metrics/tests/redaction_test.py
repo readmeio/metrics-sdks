@@ -2,7 +2,6 @@ import logging
 
 from readme_metrics.PayloadBuilder import PayloadBuilder
 
-
 logger = logging.getLogger(__name__)
 
 allowlist = [

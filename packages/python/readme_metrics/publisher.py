@@ -8,7 +8,6 @@ from urllib.parse import urljoin
 
 import requests
 
-
 # when we need to backoff HTTP requests, pause for this many seconds
 BACKOFF_SECONDS = 15
 
