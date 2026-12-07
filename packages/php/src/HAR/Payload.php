@@ -120,7 +120,8 @@ class Payload
                     /** @var resource|string $contentRaw */
                     $contentRaw = $request->getContent();
                     if (is_resource($contentRaw)) {
-                        $contentRaw = stream_get_contents($contentRaw);
+                        $read = stream_get_contents($contentRaw);
+                        $contentRaw = is_string($read) ? $read : '';
                     }
                     $content = json_decode($contentRaw, true);
                     $content = $this->sanitizeInputPerConfig($content);
@@ -306,7 +307,8 @@ class Payload
             $file = $input[$key];
 
             $mimeType = $file->getMimeType();
-            $base64 = base64_encode(file_get_contents($file->getPathname()));
+            $contents = file_get_contents($file->getPathname());
+            $base64 = base64_encode(is_string($contents) ? $contents : '');
             $dataURL = join(';', [
                 'data:' . $mimeType,
                 'name=' . $file->getClientOriginalName(),

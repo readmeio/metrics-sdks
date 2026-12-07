@@ -29,15 +29,21 @@ class Webhooks
             'readmeSignature' => '',
         ]);
 
-        $THIRTY_MINUTES = 30 * 60 * 1000;
-        if (floor(microtime(true) * 1000) - $sig['time'] > $THIRTY_MINUTES) {
+        $thirtyMinutes = 30 * 60 * 1000;
+        $now = (int) floor(microtime(true) * 1000.0);
+        $signatureTime = (int) $sig['time'];
+        if ($now - $signatureTime > $thirtyMinutes) {
             throw new MetricsException('Expired Signature');
         }
 
         // Verify the signature is valid
-        $unsigned = $sig['time'] . '.' . json_encode($body);
+        $encoded = json_encode($body);
+        if (!is_string($encoded)) {
+            throw new MetricsException('Unable to encode webhook payload');
+        }
+        $unsigned = $sig['time'] . '.' . $encoded;
         $verifySignature = hash_hmac('sha256', $unsigned, $secret);
-        if ($verifySignature !== $sig['readmeSignature']) {
+        if (!hash_equals($verifySignature, $sig['readmeSignature'])) {
             throw new MetricsException('Invalid Signature');
         }
 

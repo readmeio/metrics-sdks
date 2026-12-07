@@ -2,14 +2,13 @@
 
 namespace ReadMe\Tests;
 
-use ReadMe\Webhooks;
+use PHPUnit\Framework\Attributes\Group;
 use ReadMe\MetricsException;
+use ReadMe\Webhooks;
 
 class WebhooksTest extends \PHPUnit\Framework\TestCase
 {
-    /**
-     * @group verify
-     */
+    #[Group('verify')]
     public function testVerify(): void
     {
         $body = ['email' => 'marc@readme.io'];
@@ -22,9 +21,7 @@ class WebhooksTest extends \PHPUnit\Framework\TestCase
         $this->assertSame($body, $verifiedBody);
     }
 
-    /**
-     * @group verify
-     */
+    #[Group('verify')]
     public function testVerifyFailsIfSignatureIsInvalid(): void
     {
         $this->expectException(MetricsException::class);
@@ -39,9 +36,7 @@ class WebhooksTest extends \PHPUnit\Framework\TestCase
         Webhooks::verify($body, $signature, $secret);
     }
 
-    /**
-     * @group verify
-     */
+    #[Group('verify')]
     public function testVerifyFailsIfTimestampIsTooOld(): void
     {
         $this->expectException(MetricsException::class);
@@ -56,9 +51,7 @@ class WebhooksTest extends \PHPUnit\Framework\TestCase
         Webhooks::verify($body, $signature, $secret);
     }
 
-    /**
-     * @group verify
-     */
+    #[Group('verify')]
     public function testVerifyFailsIfSignatureIsMissing(): void
     {
         $this->expectException(MetricsException::class);

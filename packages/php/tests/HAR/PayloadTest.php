@@ -10,6 +10,8 @@ use ReadMe\Tests\Fixtures\TestHandler;
 use ReadMe\Tests\Fixtures\TestHandlerReturnsDeprecatedIDField;
 use ReadMe\Tests\Fixtures\TestHandlerReturnsEmptyId;
 use ReadMe\Tests\Fixtures\TestHandlerReturnsEmptyAPIKey;
+use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\Group;
 use ReadMe\Tests\Fixtures\TestHandlerReturnsNoData;
 use Symfony\Component\HttpFoundation\Response;
 
@@ -75,17 +77,13 @@ class PayloadTest extends \PHPUnit\Framework\TestCase
         $this->payload = new Payload($this->metrics);
     }
 
-    /**
-     * @group getHARCreatorVersion
-     */
+    #[Group('getHARCreatorVersion')]
     public function testGetHARCreatorVersion(): void
     {
         $this->assertNotEmpty(Payload::getHARCreatorVersion());
     }
 
-    /**
-     * @group group_handler
-     */
+    #[Group('group_handler')]
     public function testCreateWithAPIKey(): void
     {
         $request = $this->getMockRequest(content_type: 'application/json', method: 'get');
@@ -95,9 +93,7 @@ class PayloadTest extends \PHPUnit\Framework\TestCase
         $this->assertArrayHasKey('id', $har['group']);
     }
 
-    /**
-     * @group group_handler
-     */
+    #[Group('group_handler')]
     public function testCreateWithDeprecatedIDField(): void
     {
         $request = $this->getMockRequest(content_type: 'application/json', method: 'get');
@@ -108,9 +104,7 @@ class PayloadTest extends \PHPUnit\Framework\TestCase
         $this->assertArrayHasKey('id', $har['group']);
     }
 
-    /**
-     * @group create
-     */
+    #[Group('create')]
     public function testCreate(): void
     {
         $request = $this->getMockRequest(
@@ -200,9 +194,7 @@ class PayloadTest extends \PHPUnit\Framework\TestCase
         $this->assertSame($response->headers->get('Content-Type'), $har_response['content']['mimeType']);
     }
 
-    /**
-     * @group create
-     */
+    #[Group('create')]
     public function testCreateWithCookies(): void
     {
         $request = $this->getMockRequest(
@@ -228,9 +220,7 @@ class PayloadTest extends \PHPUnit\Framework\TestCase
         ], $har_request['cookies']);
     }
 
-    /**
-     * @group create
-     */
+    #[Group('create')]
     public function testCreateWithNonJsonResponse(): void
     {
         $request = $this->getMockRequest(content_type: 'application/json', method: 'get');
@@ -255,9 +245,7 @@ class PayloadTest extends \PHPUnit\Framework\TestCase
         $this->assertSame('text/plain', $har_response['content']['mimeType']);
     }
 
-    /**
-     * @group create
-     */
+    #[Group('create')]
     public function testCreateWithPOSTPayloadWithQueryParameters(): void
     {
         $request = $this->getMockRequest(
@@ -286,9 +274,7 @@ class PayloadTest extends \PHPUnit\Framework\TestCase
         ], $har_request['postData']);
     }
 
-    /**
-     * @group create
-     */
+    #[Group('create')]
     public function testCreateWithFormEncodedRequest(): void
     {
         $request = $this->getMockRequest(
@@ -321,9 +307,7 @@ class PayloadTest extends \PHPUnit\Framework\TestCase
         $this->assertArrayNotHasKey('text', $har_request['postData']);
     }
 
-    /**
-     * @group create
-     */
+    #[Group('create')]
     public function testCreateWithMultipartRequest(): void
     {
         $request = $this->getMockRequest(
@@ -356,9 +340,7 @@ class PayloadTest extends \PHPUnit\Framework\TestCase
         $this->assertArrayNotHasKey('text', $har_request['postData']);
     }
 
-    /**
-     * @group create
-     */
+    #[Group('create')]
     public function testCreateWithMultipartRequestWithFiles(): void
     {
         $request = $this->getMockRequest(
@@ -398,9 +380,7 @@ class PayloadTest extends \PHPUnit\Framework\TestCase
         $this->assertArrayNotHasKey('text', $har_request['postData']);
     }
 
-    /**
-     * @group errorHandling
-     */
+    #[Group('errorHandling')]
     public function testCreateShouldThrowErrorIfGroupFunctionDoesNotReturnExpectedPayload(): void
     {
         $this->expectException(\TypeError::class);
@@ -413,9 +393,7 @@ class PayloadTest extends \PHPUnit\Framework\TestCase
         (new Payload($metrics))->create('fake-uuid', $request, $response);
     }
 
-    /**
-     * @group errorHandling
-     */
+    #[Group('errorHandling')]
     public function testCreateShouldThrowErrorIfGroupFunctionReturnsAnEmptyAPIKey(): void
     {
         $this->expectException(\TypeError::class);
@@ -428,9 +406,7 @@ class PayloadTest extends \PHPUnit\Framework\TestCase
         (new Payload($metrics))->create('fake-uuid', $request, $response);
     }
 
-    /**
-     * @group errorHandling
-     */
+    #[Group('errorHandling')]
     public function testCreateShouldThrowErrorIfGroupFunctionReturnsAnEmptyId(): void
     {
         $this->expectException(\TypeError::class);
@@ -443,10 +419,8 @@ class PayloadTest extends \PHPUnit\Framework\TestCase
         (new Payload($metrics))->create('fake-uuid', $request, $response);
     }
 
-    /**
-     * @group processRequest
-     * @dataProvider providerRequestFiltering
-     */
+    #[Group('processRequest')]
+    #[DataProvider('providerRequestFiltering')]
     public function testProcessRequestFiltering(array $options, array $postDataText): void
     {
         $request = $this->getMockRequest(
@@ -475,10 +449,8 @@ class PayloadTest extends \PHPUnit\Framework\TestCase
         ], $har_request['postData']);
     }
 
-    /**
-     * @group processResponse
-     * @dataProvider providerResponseFiltering
-     */
+    #[Group('processResponse')]
+    #[DataProvider('providerResponseFiltering')]
     public function testProcessResponseFiltering(array $options, array $responseText): void
     {
         $request = $this->getMockRequest(content_type: 'application/json', method: 'post');
@@ -565,7 +537,7 @@ class PayloadTest extends \PHPUnit\Framework\TestCase
         }, array_keys($headers), array_values($headers));
     }
 
-    public function providerDevelopmentModeToggle(): array
+    public static function providerDevelopmentModeToggle(): array
     {
         return [
             'development mode on' => [true],
@@ -573,7 +545,7 @@ class PayloadTest extends \PHPUnit\Framework\TestCase
         ];
     }
 
-    public function providerRequestFiltering(): array
+    public static function providerRequestFiltering(): array
     {
         return [
             'denylist' => [
@@ -595,7 +567,7 @@ class PayloadTest extends \PHPUnit\Framework\TestCase
         ];
     }
 
-    public function providerResponseFiltering(): array
+    public static function providerResponseFiltering(): array
     {
         return [
             'denylist' => [

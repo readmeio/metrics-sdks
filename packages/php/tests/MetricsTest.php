@@ -10,6 +10,8 @@ use GuzzleHttp\HandlerStack;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use ReadMe\Metrics;
+use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\Group;
 use ReadMe\MetricsException;
 use ReadMe\Tests\Fixtures\TestHandler;
 
@@ -58,10 +60,8 @@ class MetricsTest extends \PHPUnit\Framework\TestCase
         }
     }
 
-    /**
-     * @group track
-     * @dataProvider providerDevelopmentModeToggle
-     */
+    #[Group('track')]
+    #[DataProvider('providerDevelopmentModeToggle')]
     public function testTrack(bool $development_mode): void
     {
         // Mock out a 200 request from the Metrics and ReadMe APIs.
@@ -141,10 +141,8 @@ class MetricsTest extends \PHPUnit\Framework\TestCase
         $this->assertSame($log_id, $this->getLogIdFromDocumentationHeader(array_shift($readme_log_header)['value']));
     }
 
-    /**
-     * @group track
-     * @dataProvider providerDevelopmentModeToggle
-     */
+    #[Group('track')]
+    #[DataProvider('providerDevelopmentModeToggle')]
     public function testTrackHandlesApiErrors(bool $development_mode): void
     {
         if ($development_mode) {
@@ -191,10 +189,8 @@ class MetricsTest extends \PHPUnit\Framework\TestCase
         }
     }
 
-    /**
-     * @group track
-     * @dataProvider providerDevelopmentModeToggle
-     */
+    #[Group('track')]
+    #[DataProvider('providerDevelopmentModeToggle')]
     public function testTrackHandlesApiServerUnavailability(bool $development_mode): void
     {
         // Exceptions **should** be thrown under development mode!
@@ -227,9 +223,7 @@ class MetricsTest extends \PHPUnit\Framework\TestCase
         }
     }
 
-    /**
-     * @group track
-     */
+    #[Group('track')]
     public function testTrackIgnoresOptionsMethod(): void
     {
         $request = new Request([], [], [], [], [], ['REQUEST_METHOD' => 'OPTIONS']);
@@ -250,10 +244,8 @@ class MetricsTest extends \PHPUnit\Framework\TestCase
         $this->assertEmpty($this->api_calls, 'No API calls should be made for OPTIONS requests.');
     }
 
-    /**
-     * @group getProjectBaseUrl
-     * @dataProvider providerDevelopmentModeToggle
-     */
+    #[Group('getProjectBaseUrl')]
+    #[DataProvider('providerDevelopmentModeToggle')]
     public function testProjectBaseUrlIsNotFetchedIfSuppliedAsOption(bool $development_mode): void
     {
         $handlers = $this->getMockHandlers(
@@ -279,10 +271,8 @@ class MetricsTest extends \PHPUnit\Framework\TestCase
         );
     }
 
-    /**
-     * @group getProjectBaseUrl
-     * @dataProvider providerDevelopmentModeToggle
-     */
+    #[Group('getProjectBaseUrl')]
+    #[DataProvider('providerDevelopmentModeToggle')]
     public function testProjectBaseUrlNotFetchedIfCacheIsFresh(bool $development_mode): void
     {
         $handlers = $this->getMockHandlers(
@@ -313,10 +303,8 @@ class MetricsTest extends \PHPUnit\Framework\TestCase
         );
     }
 
-    /**
-     * @group getProjectBaseUrl
-     * @dataProvider providerDevelopmentModeToggle
-     */
+    #[Group('getProjectBaseUrl')]
+    #[DataProvider('providerDevelopmentModeToggle')]
     public function testProjectBaseUrlDataCacheIsRefreshedIfStale(bool $development_mode): void
     {
         $handlers = $this->getMockHandlers(
@@ -348,9 +336,7 @@ class MetricsTest extends \PHPUnit\Framework\TestCase
         );
     }
 
-    /**
-     * @group getProjectBaseUrl
-     */
+    #[Group('getProjectBaseUrl')]
     public function testProjectBaseUrlIsTemporarilyNullIfReadMeCallFailsWhileNotInDevelopmentMode(): void
     {
         $handlers = $this->getMockHandlers(
@@ -385,9 +371,7 @@ class MetricsTest extends \PHPUnit\Framework\TestCase
         $this->assertNull($cache->base_url);
     }
 
-    /**
-     * @group getProjectBaseUrl
-     */
+    #[Group('getProjectBaseUrl')]
     public function testProjectBaseUrlFailsInDevelopmentModeIfReadMeCallHasErrorResponse(): void
     {
         $this->expectException(MetricsException::class);
@@ -418,9 +402,7 @@ class MetricsTest extends \PHPUnit\Framework\TestCase
         $this->metrics->track($request, $response);
     }
 
-    /**
-     * @group getProjectBaseUrl
-     */
+    #[Group('getProjectBaseUrl')]
     public function testProjectBaseUrlFailsInDevelopmentModeIfItCantTalkToReadMe(): void
     {
         $this->expectException(MetricsException::class);
@@ -445,7 +427,7 @@ class MetricsTest extends \PHPUnit\Framework\TestCase
 
     private function getMockHandlers(
         \GuzzleHttp\Psr7\Response $mock_metrics_response,
-        \GuzzleHttp\Psr7\Response $mock_readme_response = null
+        ?\GuzzleHttp\Psr7\Response $mock_readme_response = null
     ): \stdClass {
         $handlers = new \stdClass();
 
@@ -504,7 +486,7 @@ class MetricsTest extends \PHPUnit\Framework\TestCase
         return str_replace($this->base_log_url . '/logs/', '', $header);
     }
 
-    public function providerDevelopmentModeToggle(): array
+    public static function providerDevelopmentModeToggle(): array
     {
         return [
             'development mode on' => [true],
