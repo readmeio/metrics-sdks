@@ -24,6 +24,7 @@ describe('Default Logger', () => {
     it('should log trace messages when logging is enabled', () => {
       const log: Log = { message: 'Trace test message.' };
       logger.verbose(log);
+
       expect(mockStrategy.verbose).toHaveBeenCalledWith(log);
     });
 
@@ -31,6 +32,7 @@ describe('Default Logger', () => {
       const log: Log = { message: 'Trace test message.' };
       logger.configure({ isLoggingEnabled: false });
       logger.verbose(log);
+
       expect(mockStrategy.verbose).not.toHaveBeenCalled();
     });
   });
@@ -39,6 +41,7 @@ describe('Default Logger', () => {
     it('should log debug messages when logging is enabled', () => {
       const log: Log = { message: 'Debug test message.' };
       logger.debug(log);
+
       expect(mockStrategy.debug).toHaveBeenCalledWith(log);
     });
 
@@ -46,6 +49,7 @@ describe('Default Logger', () => {
       const log: Log = { message: 'Debug test message.' };
       logger.configure({ isLoggingEnabled: false });
       logger.debug(log);
+
       expect(mockStrategy.debug).not.toHaveBeenCalled();
     });
   });
@@ -54,6 +58,7 @@ describe('Default Logger', () => {
     it('should log error messages when logging is enabled', () => {
       const log: ErrorLog = { message: 'Error test message.', err: new Error('Test error') };
       logger.error(log);
+
       expect(mockStrategy.error).toHaveBeenCalledWith(log);
     });
 
@@ -61,6 +66,7 @@ describe('Default Logger', () => {
       const log: ErrorLog = { message: 'Error test message.', err: new Error('Test error') };
       logger.configure({ isLoggingEnabled: false });
       logger.error(log);
+
       expect(mockStrategy.error).not.toHaveBeenCalled();
     });
   });

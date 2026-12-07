@@ -13,11 +13,15 @@ jobs:
       - name: Checkout this repo
         uses: actions/checkout@v6
 
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+
       - name: Install deps
         run: npm ci
 
-      - name: Check docs formatting
-        run: npm run prettier
+      - name: Check formatting and lint
+        run: npm run lint
 
       - name: Check docs for inclusive language
         run: npm run lint:docs

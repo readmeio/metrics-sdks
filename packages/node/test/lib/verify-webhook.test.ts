@@ -4,8 +4,8 @@ import { describe, it, expect } from 'vitest';
 
 import verifyWebhook from '../../src/lib/verify-webhook';
 
-describe('verifyWebhook', function () {
-  it('should return the body if the signature is valid', function () {
+describe('verifyWebhook', () => {
+  it('should return the body if the signature is valid', () => {
     const body = { email: 'marc@readme.io' };
     const secret = 'docs4dayz';
     const time = Date.now();
@@ -14,10 +14,11 @@ describe('verifyWebhook', function () {
     const signature = `t=${time},v0=${hmac.update(unsigned).digest('hex')}`;
 
     const verifiedBody = verifyWebhook(body, signature, secret);
+
     expect(verifiedBody).toStrictEqual(body);
   });
 
-  it('should throw an error if signature is invalid', function () {
+  it('should throw an error if signature is invalid', () => {
     const body = { email: 'marc@readme.io' };
     const secret = 'docs4dayz';
     const time = Date.now();
@@ -30,7 +31,7 @@ describe('verifyWebhook', function () {
     }).toThrow(/Invalid Signature/);
   });
 
-  it('should throw an error if timestamp is too old', function () {
+  it('should throw an error if timestamp is too old', () => {
     const body = { email: 'marc@readme.io' };
     const secret = 'docs4dayz';
     const time = new Date();
@@ -44,7 +45,7 @@ describe('verifyWebhook', function () {
     }).toThrow(/Expired Signature/);
   });
 
-  it('should throw an error if signature is missing', function () {
+  it('should throw an error if signature is missing', () => {
     const body = { email: 'marc@readme.io' };
     const secret = 'docs4dayz';
     const signature = '';
@@ -54,7 +55,7 @@ describe('verifyWebhook', function () {
     }).toThrow(/Missing Signature/);
   });
 
-  it('should throw an error if signature is undefined', function () {
+  it('should throw an error if signature is undefined', () => {
     const body = { email: 'marc@readme.io' };
     const secret = 'docs4dayz';
 

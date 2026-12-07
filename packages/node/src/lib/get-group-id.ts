@@ -46,7 +46,7 @@ const findRelevantKey = (keys: ApiKey[], apiKey: string) => {
  */
 const getGroupFromKeysByApiKey = (keys: ApiKey[] = [], apiKey = '') => {
   if (!keys || !Array.isArray(keys)) {
-    return undefined;
+    return;
   }
 
   const { relevantKey, path } = findRelevantKey(keys, apiKey);
@@ -54,7 +54,7 @@ const getGroupFromKeysByApiKey = (keys: ApiKey[] = [], apiKey = '') => {
 
   const groupKey = searchArray.find(k => get(relevantKey, k));
   if (!groupKey) {
-    return undefined;
+    return;
   }
 
   return {
@@ -81,7 +81,7 @@ const getGroupFromKeysByApiKey = (keys: ApiKey[] = [], apiKey = '') => {
  */
 export const getGroupByApiKey = (user: GroupingObject, apiKey: string) => {
   if (!user) {
-    return undefined;
+    return;
   }
 
   const fromKeysArray = getGroupFromKeysByApiKey(user.keys, apiKey);
@@ -90,6 +90,4 @@ export const getGroupByApiKey = (user: GroupingObject, apiKey: string) => {
     // groupId found in keys
     return fromKeysArray;
   }
-
-  return undefined;
 };

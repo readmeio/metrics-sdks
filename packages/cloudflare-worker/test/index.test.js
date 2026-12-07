@@ -8,22 +8,22 @@ function requireWorker() {
   return require('../src'); // eslint-disable-line global-require
 }
 
-describe('worker', function () {
-  beforeAll(function () {
+describe('worker', () => {
+  beforeAll(() => {
     nock.disableNetConnect();
     nock.enableNetConnect('127.0.0.1');
   });
 
-  beforeEach(function () {
+  beforeEach(() => {
     Object.assign(global, globals());
   });
 
-  afterAll(function () {
+  afterAll(() => {
     return nock.cleanAll();
   });
 
-  describe('#fetchAndCollect()', function () {
-    it('should error if response from API is missing required headers', async function () {
+  describe('#fetchAndCollect()', () => {
+    it('should error if response from API is missing required headers', async () => {
       const request = new global.Request('https://example.com/a?b=2', {
         method: 'GET',
         headers: {
@@ -42,7 +42,7 @@ describe('worker', function () {
       mock.done();
     });
 
-    it('should work for GET/HEAD requests (no body)', async function () {
+    it('should work for GET/HEAD requests (no body)', async () => {
       const request = new global.Request('https://example.com/a?b=2', {
         method: 'GET',
         headers: {
@@ -58,7 +58,7 @@ describe('worker', function () {
       mock.done();
     });
 
-    it('should make the request provided', async function () {
+    it('should make the request provided', async () => {
       const request = new global.Request('https://example.com/a?b=2', {
         method: 'POST',
         headers: {
@@ -77,7 +77,7 @@ describe('worker', function () {
       mock.done();
     });
 
-    it('should return a har file', async function () {
+    it('should return a har file', async () => {
       const request = new global.Request('https://example.com/a?b=2', {
         method: 'POST',
         headers: {
@@ -143,7 +143,7 @@ describe('worker', function () {
       });
     });
 
-    it('should default mimeType to json if no content-type', async function () {
+    it('should default mimeType to json if no content-type', async () => {
       const request = new global.Request('https://example.com/a?b=2', {
         method: 'POST',
         headers: {
@@ -163,7 +163,7 @@ describe('worker', function () {
       expect(har.log.entries[0].response.content.mimeType).to.equal('application/json');
     });
 
-    it('should return with a fresh response that can be read', async function () {
+    it('should return with a fresh response that can be read', async () => {
       const request = new global.Request('https://example.com/a?b=2', {
         method: 'POST',
         headers: {
@@ -191,7 +191,7 @@ describe('worker', function () {
       await response.json();
     });
 
-    it('should strip out any x-readme-headers', async function () {
+    it('should strip out any x-readme-headers', async () => {
       const request = new global.Request('https://example.com/a?b=2', {
         method: 'POST',
         headers: {
@@ -211,14 +211,15 @@ describe('worker', function () {
 
       const { har } = await requireWorker().fetchAndCollect(request);
       const headers = har.log.entries[0].response.headers.map(h => h.name);
+
       expect(headers).not.to.contain('x-readme-id');
       expect(headers).not.to.contain('x-readme-label');
       expect(headers).not.to.contain('x-readme-email');
     });
   });
 
-  describe('#metrics()', function () {
-    it('should make a request to the metrics api', async function () {
+  describe('#metrics()', () => {
+    it('should make a request to the metrics api', async () => {
       const apiKey = 'OUW3RlI4gUCwWGpO10srIo2ufdWmMhMH';
       const group = '5afa21b97011c63320226ef3';
       const har = {
@@ -238,6 +239,7 @@ describe('worker', function () {
           expect(body.group).to.equal(group);
           expect(body.clientIPAddress).to.equal(clientIPAddress);
           expect(body.request).to.deep.equal(har);
+
           return true;
         })
         .basicAuth({ user: apiKey })
@@ -257,7 +259,7 @@ describe('worker', function () {
       mock.done();
     });
 
-    it('should default clientIPAddress to 0.0.0.0', async function () {
+    it('should default clientIPAddress to 0.0.0.0', async () => {
       const apiKey = 'OUW3RlI4gUCwWGpO10srIo2ufdWmMhMH';
       const har = {
         log: {
@@ -273,6 +275,7 @@ describe('worker', function () {
       const mock = nock('http://localhost')
         .post('/v1/request', ([body]) => {
           expect(body.clientIPAddress).to.equal('0.0.0.0');
+
           return true;
         })
         .basicAuth({ user: apiKey })

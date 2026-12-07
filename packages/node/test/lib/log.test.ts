@@ -6,8 +6,8 @@ import { describe, expect, it, vi, beforeEach, afterEach } from 'vitest';
 import { log } from '../../src/lib/log';
 import { metricsAPICall } from '../../src/lib/metrics-log';
 
-describe('log', function () {
-  vi.mock('../../src/lib/metrics-log');
+describe('log', () => {
+  vi.mock(import('../../src/lib/metrics-log'));
 
   let req: ExtendedIncomingMessage;
   let res: ExtendedResponse;
@@ -37,9 +37,10 @@ describe('log', function () {
     vi.restoreAllMocks();
   });
 
-  it('should not log OPTIONS requests', function () {
+  it('should not log OPTIONS requests', () => {
     req.method = 'OPTIONS';
     const logId = log('api-key', req, res, group, options);
+
     expect(logId).toBeUndefined();
     expect(metricsAPICall).not.toHaveBeenCalled();
   });

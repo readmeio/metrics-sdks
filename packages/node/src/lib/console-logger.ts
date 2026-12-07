@@ -9,7 +9,6 @@ export default class ConsoleLogger implements LoggerStrategy {
    * This method takes a level of the log and a message and formats it to the unified log format
    * @returns A formatted log message
    */
-  // eslint-disable-next-line class-methods-use-this
   private formatMessage(level: 'DEBUG' | 'ERROR' | 'INFO' | 'VERBOSE', message: string): string[] {
     return [`${level} ${new Date().toISOString()} [readmeio] ${message}`];
   }
