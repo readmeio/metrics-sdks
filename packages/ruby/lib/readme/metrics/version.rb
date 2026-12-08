@@ -2,6 +2,6 @@
 
 module Readme
   class Metrics
-    VERSION = '2.4.1'
+    VERSION = '3.0.0'
   end
 end
