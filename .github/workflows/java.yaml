@@ -18,7 +18,7 @@ jobs:
         uses: actions/checkout@v7
 
       - name: Set up JDK 17
-        uses: actions/setup-java@v5
+        uses: actions/setup-java@v6
         with:
           distribution: 'temurin'
           java-version: '17'
@@ -51,7 +51,16 @@ jobs:
 
       - name: Deploy metrics-core
         working-directory: packages/java/metrics-core
-        run: mvn deploy -Dgpg.passphrase=${{ secrets.GPG_PASSPHRASE }}
+        run: |
+          GROUP_PATH=$(mvn -B -q -DforceStdout help:evaluate -Dexpression=project.groupId | tr '.' '/')
+          ARTIFACT=$(mvn -B -q -DforceStdout help:evaluate -Dexpression=project.artifactId)
+          VERSION=$(mvn -B -q -DforceStdout help:evaluate -Dexpression=project.version)
+          URL="https://repo1.maven.org/maven2/${GROUP_PATH}/${ARTIFACT}/${VERSION}/${ARTIFACT}-${VERSION}.pom"
+          if curl --silent --show-error --fail --location --head --output /dev/null "$URL"; then
+            echo "${ARTIFACT} ${VERSION} is already on Maven Central, so this publish is skipped."
+          else
+            mvn deploy -Dgpg.passphrase=${{ secrets.GPG_PASSPHRASE }}
+          fi
 
   build-and-deploy-for-spring3:
     name: Build and Deploy metrics-spring library for Spring Boot 3+
@@ -63,7 +72,7 @@ jobs:
         uses: actions/checkout@v7
 
       - name: Set up JDK 17
-        uses: actions/setup-java@v5
+        uses: actions/setup-java@v6
         with:
           distribution: 'temurin'
           java-version: '17'
@@ -100,7 +109,16 @@ jobs:
 
       - name: Deploy metrics-spring
         working-directory: packages/java/metrics-spring
-        run: mvn deploy -Dgpg.passphrase=${{ secrets.GPG_PASSPHRASE }}
+        run: |
+          GROUP_PATH=$(mvn -B -q -DforceStdout help:evaluate -Dexpression=project.groupId | tr '.' '/')
+          ARTIFACT=$(mvn -B -q -DforceStdout help:evaluate -Dexpression=project.artifactId)
+          VERSION=$(mvn -B -q -DforceStdout help:evaluate -Dexpression=project.version)
+          URL="https://repo1.maven.org/maven2/${GROUP_PATH}/${ARTIFACT}/${VERSION}/${ARTIFACT}-${VERSION}.pom"
+          if curl --silent --show-error --fail --location --head --output /dev/null "$URL"; then
+            echo "${ARTIFACT} ${VERSION} is already on Maven Central, so this publish is skipped."
+          else
+            mvn deploy -Dgpg.passphrase=${{ secrets.GPG_PASSPHRASE }}
+          fi
 
   build-and-deploy-for-spring2:
     name: Build and Deploy metrics-spring library for Spring Boot 2+
@@ -112,7 +130,7 @@ jobs:
         uses: actions/checkout@v7
 
       - name: Set up JDK 17
-        uses: actions/setup-java@v5
+        uses: actions/setup-java@v6
         with:
           distribution: 'temurin'
           java-version: '17'
@@ -126,7 +144,8 @@ jobs:
         run: |
           set +e
           echo "$GPG_PRIVATE_KEY" | tr -d '\r' | sed '1s/^\xEF\xBB\xBF//' | sed '/^\s*$/d' | sed 's/^[ \t]*//;s/[ \t]*$//' > clean_gpg_key.asc
-          gpg --batch --import clean_gpg_key.asc          GPG_EXIT_CODE=$?
+          gpg --batch --import clean_gpg_key.asc
+          GPG_EXIT_CODE=$?
 
           set -e
           if [ $GPG_EXIT_CODE -ge 3 ]; then
@@ -148,4 +167,13 @@ jobs:
 
       - name: Deploy metrics-spring2
         working-directory: packages/java/metrics-spring2
-        run: mvn deploy -Dgpg.passphrase=${{ secrets.GPG_PASSPHRASE }}
+        run: |
+          GROUP_PATH=$(mvn -B -q -DforceStdout help:evaluate -Dexpression=project.groupId | tr '.' '/')
+          ARTIFACT=$(mvn -B -q -DforceStdout help:evaluate -Dexpression=project.artifactId)
+          VERSION=$(mvn -B -q -DforceStdout help:evaluate -Dexpression=project.version)
+          URL="https://repo1.maven.org/maven2/${GROUP_PATH}/${ARTIFACT}/${VERSION}/${ARTIFACT}-${VERSION}.pom"
+          if curl --silent --show-error --fail --location --head --output /dev/null "$URL"; then
+            echo "${ARTIFACT} ${VERSION} is already on Maven Central, so this publish is skipped."
+          else
+            mvn deploy -Dgpg.passphrase=${{ secrets.GPG_PASSPHRASE }}
+          fi
