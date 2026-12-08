@@ -1,10 +1,11 @@
-require:
+plugins:
   - rubocop-performance
   - rubocop-rspec
 
 AllCops:
   NewCops: enable
-  TargetRubyVersion: 2.7
+  SuggestExtensions: false
+  TargetRubyVersion: 3.3
 
 # https://docs.rubocop.org/rubocop/cops_layout.html
 Layout/LineLength:

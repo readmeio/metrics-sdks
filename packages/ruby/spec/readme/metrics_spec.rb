@@ -401,6 +401,22 @@ RSpec.describe Readme::Metrics do
           .to_stdout
       end
     end
+
+    context 'when the block returns nil' do
+      def app
+        options = { api_key: 'API KEY' }
+        Readme::Metrics.new(noop_app, options) { nil }
+      end
+
+      it 'logs an error and does not send the request' do
+        expect { post '/api/foo' }
+          .to output(/#{Readme::Errors.bad_block_message(nil)}/)
+          .to_stdout
+
+        expect(last_response).to be_ok
+        expect(WebMock).not_to have_requested(:post, Readme::Metrics::ENDPOINT)
+      end
+    end
   end
 
   describe 'option validation' do

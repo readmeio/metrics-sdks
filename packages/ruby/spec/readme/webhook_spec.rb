@@ -1,9 +1,9 @@
 require 'readme/webhook'
 require 'webmock/rspec'
 
-random_api_key = 'rdme_abcdefghijklmnopqrstuvwxyz'
-
 RSpec.describe Readme::Webhook do
+  let(:random_api_key) { 'rdme_abcdefghijklmnopqrstuvwxyz' }
+
   describe '#verify' do
     it 'raises an exception if the signature is empty/missing' do
       expect {

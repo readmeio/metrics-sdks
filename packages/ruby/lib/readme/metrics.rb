@@ -18,7 +18,10 @@ module Readme
     ENDPOINT = URI.join(ENV['README_METRICS_SERVER'] || 'https://metrics.readme.io', '/v1/request')
 
     def self.logger
-      @@logger
+      return @@logger if class_variable_defined?(:@@logger)
+
+      # Body reads can fail before the middleware has configured a logger.
+      @logger ||= Logger.new(File::NULL)
     end
 
     def initialize(app, options, &get_user_info)
@@ -134,12 +137,12 @@ module Readme
       [true, false].include?(arg)
     end
 
-    # rubocop:disable Style/InverseMethods
     def user_info_valid?(user_info)
-      (!user_info.nil? &&
-        !user_info.values.any?(&:nil?) &&
-        user_info.key?(:api_key)) || user_info.key?(:id)
+      # A nil block result is invalid user info. Callers log that warning
+      # instead of raising when they read the hash.
+      return false unless user_info
+
+      (user_info.values.none?(&:nil?) && user_info.key?(:api_key)) || user_info.key?(:id)
     end
-    # rubocop:enable Style/InverseMethods
   end
 end

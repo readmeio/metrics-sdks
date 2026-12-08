@@ -83,8 +83,23 @@ module Readme
       end
 
       def form_urlencoded_body
-        parsed_body = CGI.parse(@request.body).transform_values(&:first)
+        parsed_body = parse_form_urlencoded(@request.body)
         Har::Collection.new(@filter, parsed_body).to_h.to_json
+      end
+
+      # Ruby 4.0 keeps CGI.unescape and drops CGI.parse. Preserve CGI.parse's
+      # first-value behavior, including ";" separators.
+      def parse_form_urlencoded(body)
+        params = {}
+
+        body.to_s.split(/[&;]/).each do |pair|
+          key, value = pair.split('=', 2).map { |component| CGI.unescape(component) }
+          next unless key
+
+          params[key] = value unless params.key?(key)
+        end
+
+        params
       end
 
       def pass_through_body

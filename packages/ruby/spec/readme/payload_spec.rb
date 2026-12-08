@@ -4,9 +4,8 @@ require 'socket'
 require 'json'
 require 'securerandom'
 
-har_json = File.read(File.expand_path('../../fixtures/har.json', __FILE__))
-
 RSpec.describe Readme::Payload do
+  let(:har_json) { File.read(File.expand_path('../fixtures/har.json', __dir__)) }
   let(:har) { double('har', to_json: har_json) }
   let(:ip_address) { Socket.ip_address_list.detect(&:ipv4_private?).ip_address }
 
