@@ -5,7 +5,6 @@ import requests_mock  # pylint: disable=unused-import
 from readme_metrics import MetricsApiConfig
 from readme_metrics import publisher
 
-
 mock_config = MetricsApiConfig(
     "README_API_KEY",
     lambda req: {"id": "123", "label": "testuser", "email": "user@email.com"},

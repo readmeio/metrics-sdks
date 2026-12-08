@@ -1,4 +1,4 @@
-from datetime import datetime
+from datetime import UTC, datetime
 import time
 
 from flask import Flask, request
@@ -6,7 +6,6 @@ from flask import Flask, request
 from readme_metrics import MetricsApiConfig
 from readme_metrics.Metrics import Metrics
 from readme_metrics.ResponseInfoWrapper import ResponseInfoWrapper
-
 
 # Guidelines for Flask extensions are available at:
 #     https://flask.palletsprojects.com/en/2.0.x/extensiondev/
@@ -31,7 +30,7 @@ class ReadMeMetrics:
             return
 
         try:
-            request.rm_start_dt = datetime.utcnow().strftime("%Y-%m-%dT%H:%M:%SZ")
+            request.rm_start_dt = datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
             request.rm_start_ts = int(time.time() * 1000)
             if "Content-Length" in request.headers or request.data:
                 request.rm_content_length = request.headers["Content-Length"] or "0"

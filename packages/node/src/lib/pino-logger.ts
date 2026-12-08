@@ -22,7 +22,8 @@ export default class PinoLogger implements LoggerStrategy {
 
   constructor() {
     try {
-      // eslint-disable-next-line global-require, @typescript-eslint/no-var-requires, import/no-extraneous-dependencies
+      // pino is an optional dependency, loaded only when this logger is constructed.
+      // eslint-disable-next-line typescript/no-require-imports, node/global-require
       this.externalLogger = require('pino')({
         customLevels: customLogLevels,
         level: 'debug',
@@ -42,7 +43,7 @@ export default class PinoLogger implements LoggerStrategy {
         },
       });
     } catch (e) {
-      throw new Error('Error creating a pino instance');
+      throw new Error('Error creating a pino instance', { cause: e });
     }
   }
 

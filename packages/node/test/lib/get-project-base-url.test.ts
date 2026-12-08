@@ -22,12 +22,12 @@ function hydrateCache(lastUpdated: number) {
   cache.save();
 }
 
-describe('get-project-base-url', function () {
-  beforeAll(function () {
+describe('get-project-base-url', () => {
+  beforeAll(() => {
     server.listen({ onUnhandledRequest: 'error' });
   });
 
-  afterEach(function () {
+  afterEach(() => {
     server.resetHandlers();
 
     getCache(apiKey);
@@ -35,35 +35,41 @@ describe('get-project-base-url', function () {
   });
 
   //  Close server after all tests
-  afterAll(function () {
+  afterAll(() => {
     server.close();
   });
 
-  it('should not call the API for project data if the cache is fresh', async function () {
+  it('should not call the API for project data if the cache is fresh', async () => {
     await getProjectBaseUrl(apiKey, 2000);
+
     expect(cache.getKey('baseUrl')).toStrictEqual(baseLogUrl);
+
     const lastUpdated = cache.getKey('lastUpdated');
     await getProjectBaseUrl(apiKey, 2000);
+
     expect(cache.getKey('lastUpdated')).toStrictEqual(lastUpdated);
   });
 
-  it('should populate the cache if not present', async function () {
+  it('should populate the cache if not present', async () => {
     await getProjectBaseUrl(apiKey, 2000);
+
     expect(cache.getKey('baseUrl')).toStrictEqual(baseLogUrl);
   });
 
-  it('should refresh the cache if stale', async function () {
+  it('should refresh the cache if stale', async () => {
     // Hydrate and postdate the cache to two days ago so it'll be seen as stale.
     hydrateCache(Math.round(Date.now() / 1000 - 86400 * 2));
+
     expect(cache.getKey('baseUrl')).toStrictEqual(baseLogUrl);
 
     const lastUpdated = cache.getKey('lastUpdated');
     await getProjectBaseUrl(apiKey, 2000);
+
     expect(cache.getKey('baseUrl')).toStrictEqual(baseLogUrl);
     expect(cache.getKey('lastUpdated')).not.toStrictEqual(lastUpdated);
   });
 
-  it('should temporarily set baseUrl to null if the call to the ReadMe API fails for whatever reason', async function () {
+  it('should temporarily set baseUrl to null if the call to the ReadMe API fails for whatever reason', async () => {
     server.use(
       http.get(`${config.readmeApiUrl}/v1`, () => {
         return HttpResponse.json(
@@ -81,6 +87,7 @@ describe('get-project-base-url', function () {
     );
 
     await getProjectBaseUrl(apiKey, 2000);
+
     expect(cache.getKey('baseUrl')).toBeNull();
   });
 });

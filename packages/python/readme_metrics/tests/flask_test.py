@@ -1,4 +1,4 @@
-from datetime import datetime, timedelta
+from datetime import UTC, datetime, timedelta
 import time
 from unittest.mock import Mock
 
@@ -6,7 +6,6 @@ from flask import Flask, request
 from readme_metrics import MetricsApiConfig
 from readme_metrics.flask_readme import ReadMeMetrics
 from readme_metrics.ResponseInfoWrapper import ResponseInfoWrapper
-
 
 mock_config = MetricsApiConfig(
     "README_API_KEY",
@@ -37,8 +36,10 @@ class TestFlaskExtension:
             # roughly the current datetime
             assert hasattr(request, "rm_start_dt")
             req_start_dt = datetime.strptime(request.rm_start_dt, "%Y-%m-%dT%H:%M:%SZ")
-            current_dt = datetime.utcnow()
-            assert abs(current_dt - req_start_dt) < timedelta(seconds=1)
+            current_dt = datetime.now(UTC).replace(tzinfo=None)
+            # The stored timestamp has second precision, so this can read as just
+            # over one second when the check crosses a second boundary.
+            assert abs(current_dt - req_start_dt) < timedelta(seconds=2)
 
             # ensure that before_request has set request.rm_start_ts to
             # roughly the current unix timestamp, in milliseconds
@@ -49,26 +50,24 @@ class TestFlaskExtension:
 
     def test_after_request(self):
         app = Flask(__name__)
-        print("hello")
         extension = ReadMeMetrics(config=mock_config, app=app)
         extension.metrics_core = Mock()
 
         response = Mock()
         response.headers = {"X-Header": "X Value!"}
 
-        # simulate processing the entire request
+        # Compare `request` inside the context. Python 3.14 drops the
+        # contextvar when the block exits, and the proxy then raises.
         with app.test_request_context("/"):
             extension.before_request()
             extension.after_request(response)
 
-        # ensure that we called metrics_core.process() with the current request,
-        # and a ResponseInfoWrapper matching the current response
-        extension.metrics_core.process.assert_called_once()
-        call_args = extension.metrics_core.process.call_args
-        assert len(call_args[0]) == 2
-        assert call_args[0][0] == request
-        assert isinstance(call_args[0][1], ResponseInfoWrapper)
-        assert call_args[0][1].headers.get("X-Header") == "X Value!"
+            extension.metrics_core.process.assert_called_once()
+            call_args = extension.metrics_core.process.call_args
+            assert len(call_args[0]) == 2
+            assert call_args[0][0] == request
+            assert isinstance(call_args[0][1], ResponseInfoWrapper)
+            assert call_args[0][1].headers.get("X-Header") == "X Value!"
 
     def test_before_request_options(self):
         app = Flask(__name__)

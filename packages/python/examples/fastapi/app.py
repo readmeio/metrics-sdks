@@ -5,7 +5,6 @@ from fastapi import FastAPI
 from readme_metrics import MetricsApiConfig
 from readme_metrics.fastapi import ReadMeMetricsMiddleware
 
-
 if os.getenv("README_API_KEY") is None:
     sys.stderr.write("Missing `README_API_KEY` environment variable")
     sys.stderr.flush()

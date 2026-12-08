@@ -1,4 +1,4 @@
-// For use with AWS Lambda Runtime: python3.9
+// For use with AWS Lambda Runtime: python3.14
 
 import type { Client } from '../../../targets';
 
@@ -12,7 +12,7 @@ export const aws: Client = {
     link: 'https://aws.amazon.com/api-gateway/',
     description: 'ReadMe Metrics Webhooks SDK usage on AWS API Gateway',
     metadata: {
-      lambdaRuntime: 'python3.9',
+      lambdaRuntime: 'python3.14',
     },
   },
   convert: ({ secret, security, server }, options) => {

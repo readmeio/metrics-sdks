@@ -19,8 +19,11 @@ interface CustomMatchers<R = unknown> {
 }
 
 declare module 'vitest' {
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  // Vitest matcher augmentation has to be an empty extending interface.
+  // eslint-disable-next-line typescript/no-empty-object-type
   interface Assertion<T = any> extends CustomMatchers<T> {}
+
+  // eslint-disable-next-line typescript/no-empty-object-type
   interface AsymmetricMatchersContaining extends CustomMatchers {}
 }
 

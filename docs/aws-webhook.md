@@ -84,7 +84,7 @@ Whatever framework you use, you'll need to create a new path in your API that se
 
 - C# (.NET): tested on the `dotnet6` Lambda runtime
 - Node: tested on `nodejs16.x`
-- Python: tested on `python3.9`
+- Python: tested on `python3.14`
 - Ruby: tested on `ruby2.7`
 
 ### Configure the Required Permissions for the Webhook Lambda Function
