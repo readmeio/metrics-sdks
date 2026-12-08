@@ -17,7 +17,9 @@ class Payload
 
     public function create(string $log_id, Request $request, Response $response): array
     {
-        $request_start = defined('LARAVEL_START') ? LARAVEL_START : $request->server('REQUEST_TIME_FLOAT');
+        $started = defined('LARAVEL_START') ? LARAVEL_START : $request->server('REQUEST_TIME_FLOAT');
+        // REQUEST_TIME_FLOAT is a string or float. Fall back when it is missing.
+        $request_start = is_numeric($started) ? (float) $started : microtime(true);
         $group = $this->metrics->group_handler::constructGroup($request);
 
         $api_key_exists = array_key_exists('api_key', $group);
@@ -53,7 +55,7 @@ class Payload
                         [
                             'pageref' => $request->url(),
                             'startedDateTime' => date('Y-m-d\TH:i:sp', (int) $request_start),
-                            'time' => (int) ((microtime(true) - $request_start) * 1000),
+                            'time' => (int) ((microtime(true) - $request_start) * 1000.0),
                             'request' => $this->processRequest($request),
                             'response' => $this->processResponse($response)
                         ]
@@ -120,13 +122,18 @@ class Payload
                     /** @var resource|string $contentRaw */
                     $contentRaw = $request->getContent();
                     if (is_resource($contentRaw)) {
-                        $contentRaw = stream_get_contents($contentRaw);
+                        $read = stream_get_contents($contentRaw);
+                        $contentRaw = is_string($read) ? $read : '';
                     }
-                    $content = json_decode($contentRaw, true);
-                    $content = $this->sanitizeInputPerConfig($content);
-                    $content = json_encode($content);
-                } catch (\Exception $e) {
-                    $content = $request->all();
+                    $decoded = json_decode($contentRaw, true);
+
+                    // An empty, malformed or scalar JSON body has nothing to sanitize, so we fall back to whatever
+                    // Laravel parsed out of the request.
+                    $content = is_array($decoded)
+                        ? json_encode($this->sanitizeInputPerConfig($decoded))
+                        : json_encode($this->sanitizeInputPerConfig($request->all()));
+                } catch (\Throwable $e) {
+                    $content = json_encode($request->all());
                 }
 
                 $post_data = [
@@ -301,12 +308,12 @@ class Payload
      */
     protected static function convertFileObjectForArray(array $input): array
     {
-        return array_map(function ($key) use ($input) {
-            /** @var \Illuminate\Http\UploadedFile */
-            $file = $input[$key];
+        return array_map(function (array $entry) {
+            [$key, $file] = $entry;
 
             $mimeType = $file->getMimeType();
-            $base64 = base64_encode(file_get_contents($file->getPathname()));
+            $contents = file_get_contents($file->getPathname());
+            $base64 = base64_encode(is_string($contents) ? $contents : '');
             $dataURL = join(';', [
                 'data:' . $mimeType,
                 'name=' . $file->getClientOriginalName(),
@@ -319,7 +326,28 @@ class Payload
                 'fileName' => $file->getClientOriginalName(),
                 'contentType' => $mimeType
             ];
-        }, array_keys($input));
+        }, static::flattenFiles($input));
+    }
+
+    /**
+     * Flatten a nested `allFiles()` array, like the one an `attachments[]` field produces, into a list of
+     * `[name, file]` pairs. Nested files are named the way they were sent, like `attachments[0]`.
+     *
+     * @return list<array{0: string, 1: \Illuminate\Http\UploadedFile}>
+     */
+    private static function flattenFiles(array $input, ?string $prefix = null): array
+    {
+        $files = [];
+        foreach ($input as $key => $value) {
+            $name = $prefix === null ? (string) $key : $prefix . '[' . $key . ']';
+            if (is_array($value)) {
+                $files = array_merge($files, static::flattenFiles($value, $name));
+            } elseif ($value instanceof \Illuminate\Http\UploadedFile) {
+                $files[] = [$name, $value];
+            }
+        }
+
+        return $files;
     }
 
     /**

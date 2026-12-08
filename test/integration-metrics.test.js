@@ -1,4 +1,3 @@
-/* eslint-disable no-restricted-syntax */
 import { once } from 'node:events';
 import fs from 'node:fs/promises';
 import http from 'node:http';
@@ -17,6 +16,14 @@ const randomAPIKey = 'rdme_abcdefghijklmnopqrstuvwxyz'; // This must match what'
 
 function supportsMultipart() {
   return 'SUPPORTS_MULTIPART' in process.env && process.env.SUPPORTS_MULTIPART === 'true';
+}
+
+function getGroupId() {
+  // Hashing is only supported in some versions of the SDK
+  if (process.env.SUPPORTS_HASHING) {
+    return 'sha512-u2GbQ83jIqNa+a8v110+8IDztQQr4joL1xSE+wFH51zSOA1qQKPwOC8t2n2LWJQA1mX4ZLZ45SEokITzLed/ow==?-key';
+  }
+  return 'owlbert-api-key';
 }
 
 function isListening(port, attempt = 0) {
@@ -47,7 +54,7 @@ function sleep(ms) {
   return new Promise(resolve => setTimeout(resolve, ms));
 }
 
-describe('Metrics SDK Integration Tests', function () {
+describe('Metrics SDK Integration Tests', () => {
   const sockets = new Set();
 
   let server;
@@ -67,7 +74,7 @@ describe('Metrics SDK Integration Tests', function () {
     return [sdkCall.req, sdkCall.body];
   }
 
-  beforeAll(async function () {
+  beforeAll(async () => {
     await isListening(PORT);
 
     server = http
@@ -94,14 +101,14 @@ describe('Metrics SDK Integration Tests', function () {
     return once(server, 'listening');
   });
 
-  beforeEach(function () {
+  beforeEach(() => {
     sdkCall = {
       req: {},
       body: {},
     };
   });
 
-  afterAll(function () {
+  afterAll(() => {
     // The mock server will sometimes hang after we're done when we're trying to close it down,
     // this will forcefull kill everything and prevent our tests from crashing out from Mocha "you
     // didn't call done()" errors.
@@ -118,15 +125,7 @@ describe('Metrics SDK Integration Tests', function () {
     });
   });
 
-  function getGroupId() {
-    // Hashing is only supported in some versions of the SDK
-    if (process.env.SUPPORTS_HASHING) {
-      return 'sha512-u2GbQ83jIqNa+a8v110+8IDztQQr4joL1xSE+wFH51zSOA1qQKPwOC8t2n2LWJQA1mX4ZLZ45SEokITzLed/ow==?-key';
-    }
-    return 'owlbert-api-key';
-  }
-
-  it('should make a request to a Metrics backend with a HAR file', async function () {
+  it('should make a request to a Metrics backend with a HAR file', async () => {
     await fetch(`http://localhost:${PORT}`, { method: 'get' });
 
     const [req, body] = await getRequest();
@@ -150,7 +149,9 @@ describe('Metrics SDK Integration Tests', function () {
     await assertToHaveHARResponse(har);
 
     const { creator } = har.log;
+
     expect(creator.name).toMatch(/readme-metrics \((dotnet|node|php|python|ruby)\)/);
+
     expectTypeOf(creator.version).toBeString();
     expectTypeOf(creator.comment).toBeString();
 
@@ -184,6 +185,7 @@ describe('Metrics SDK Integration Tests', function () {
 
     expect(response.status).toBe(200);
     expect(response.statusText).toMatch(/OK|200/); // Django returns with "200"
+
     assertToHaveHeader(response.headers, 'content-type', /application\/json(;\s?charset=utf-8)?/);
 
     // Flask prints a \n character after the JSON response
@@ -193,15 +195,16 @@ describe('Metrics SDK Integration Tests', function () {
     expect(response.content.mimeType).toMatch(/application\/json(;\s?charset=utf-8)?/);
   });
 
-  it('should include an _id UUID in har payload', async function () {
+  it('should include an _id UUID in har payload', async () => {
     await fetch(`http://localhost:${PORT}`, { method: 'get' });
 
     const [, body] = await getRequest();
     const [har] = body;
-    expect(typeof har._id).toBe('string');
+
+    expect(har._id).toBeTypeOf('string');
   });
 
-  it.todo('should add `x-documentation-url` to response headers', async function () {
+  it.todo('should add `x-documentation-url` to response headers', async () => {
     await fetch(`http://localhost:${PORT}`, { method: 'get' });
 
     const [, body] = await getRequest();
@@ -209,10 +212,11 @@ describe('Metrics SDK Integration Tests', function () {
 
     const { response } = har.request.log.entries[0];
     const docHeader = response.headers.find(h => h.name.toLowerCase() === 'x-documentation-url');
+
     expect(docHeader.value).toContain('/logs');
   });
 
-  it('should mask `Authorization` headers', async function () {
+  it('should mask `Authorization` headers', async () => {
     const authorizationHeader = 'Bearer: a-random-api-key';
     function getAuthorizationHeader() {
       if (process.env.SUPPORTS_HASHING) {
@@ -231,7 +235,7 @@ describe('Metrics SDK Integration Tests', function () {
     assertToHaveHeader(request.headers, 'authorization', getAuthorizationHeader());
   });
 
-  it('should capture query strings in a GET request', async function () {
+  it('should capture query strings in a GET request', async () => {
     await fetch(`http://localhost:${PORT}?arr%5B1%5D=3&val=1`, { method: 'get' });
 
     const [, body] = await getRequest();
@@ -265,7 +269,7 @@ describe('Metrics SDK Integration Tests', function () {
     expect(request.postData).toBeUndefined();
   });
 
-  it('should capture query strings that may be supplied in a POST request', async function () {
+  it('should capture query strings that may be supplied in a POST request', async () => {
     const content = JSON.stringify({ user: { email: 'dom@readme.io' } });
     await fetch(`http://localhost:${PORT}/?arr%5B1%5D=3&val=1`, {
       method: 'post',
@@ -315,7 +319,7 @@ describe('Metrics SDK Integration Tests', function () {
     expect(response.status).toBe(200);
   });
 
-  it('should process a POST payload with no explicit `Content-Type` header', async function () {
+  it('should process a POST payload with no explicit `Content-Type` header', async () => {
     const content = JSON.stringify({ user: { email: 'dom@readme.io' } });
     await fetch(`http://localhost:${PORT}/`, {
       method: 'post',
@@ -332,6 +336,7 @@ describe('Metrics SDK Integration Tests', function () {
     const { request } = har.log.entries[0];
 
     expect(request.method).toBe('POST');
+
     assertToHaveHeader(request.headers, 'content-type', 'text/plain;charset=UTF-8');
 
     expect(request.postData.mimeType).toMatch(/text\/plain(;charset=UTF-8)?/);
@@ -339,7 +344,7 @@ describe('Metrics SDK Integration Tests', function () {
     expect(request.postData.text).toStrictEqual(content);
   });
 
-  it('should process an `application/json` POST payload', async function () {
+  it('should process an `application/json` POST payload', async () => {
     const content = JSON.stringify({ user: { email: 'dom@readme.io' } });
     await fetch(`http://localhost:${PORT}/`, {
       method: 'post',
@@ -359,7 +364,9 @@ describe('Metrics SDK Integration Tests', function () {
     const { request, response } = har.log.entries[0];
 
     expect(request.method).toBe('POST');
+
     assertToHaveHeader(request.headers, 'content-type', 'application/json');
+
     expect(request.postData).toStrictEqual({
       mimeType: 'application/json',
       text: content,
@@ -377,7 +384,7 @@ describe('Metrics SDK Integration Tests', function () {
    */
   it.todo('should process an `application/JSON POST payload containing unparseable JSON');
 
-  it('should process a vendored `+json` POST payload', async function () {
+  it('should process a vendored `+json` POST payload', async () => {
     const content = JSON.stringify({ user: { email: 'dom@readme.io' } });
     await fetch(`http://localhost:${PORT}/`, {
       method: 'post',
@@ -397,7 +404,9 @@ describe('Metrics SDK Integration Tests', function () {
     const { request, response } = har.log.entries[0];
 
     expect(request.method).toBe('POST');
+
     assertToHaveHeader(request.headers, 'content-type', 'application/vnd.api+json');
+
     expect(request.postData).toStrictEqual({
       mimeType: 'application/vnd.api+json',
       text: content,
@@ -412,7 +421,7 @@ describe('Metrics SDK Integration Tests', function () {
     ]);
   });
 
-  it('should process an `application/x-www-url-formencoded` POST payload', async function () {
+  it('should process an `application/x-www-url-formencoded` POST payload', async () => {
     const params = new URLSearchParams();
     params.append('email', 'dom@readme.io');
 
@@ -434,7 +443,9 @@ describe('Metrics SDK Integration Tests', function () {
     const { request, response } = har.log.entries[0];
 
     expect(request.method).toBe('POST');
+
     assertToHaveHeader(request.headers, 'content-type', 'application/x-www-form-urlencoded');
+
     expect(request.postData).toStrictEqual({
       mimeType: 'application/x-www-form-urlencoded',
       params: [{ name: 'email', value: 'dom@readme.io' }],
@@ -450,7 +461,7 @@ describe('Metrics SDK Integration Tests', function () {
     ]);
   });
 
-  it.skipIf(!supportsMultipart())('should process a `multipart/form-data` POST payload', async function () {
+  it.skipIf(!supportsMultipart())('should process a `multipart/form-data` POST payload', async () => {
     const formData = new FormData();
     formData.append('password', 123456);
     formData.append('apiKey', 'abcdef');
@@ -472,7 +483,9 @@ describe('Metrics SDK Integration Tests', function () {
     const { request } = har.log.entries[0];
 
     expect(request.method).toBe('POST');
+
     assertToHaveHeader(request.headers, 'content-type', /multipart\/form-data; boundary=(.*)/);
+
     expect(request.postData.mimeType).toMatch(/multipart\/form-data; boundary=(.*)/);
     expect(request.postData.params).toStrictEqual([
       { name: 'password', value: '123456' },
@@ -484,57 +497,57 @@ describe('Metrics SDK Integration Tests', function () {
     expect(request.postData.text).toBeUndefined();
   });
 
-  it.skipIf(!supportsMultipart())(
-    'should process a `multipart/form-data` POST payload containing files',
-    async function () {
-      const owlbert = await fs.readFile('./test/__datasets__/owlbert.png');
+  it.skipIf(!supportsMultipart())('should process a `multipart/form-data` POST payload containing files', async () => {
+    const owlbert = await fs.readFile('./test/__datasets__/owlbert.png');
 
-      const formData = new FormData();
-      formData.append('password', 123456);
-      formData.append('apiKey', 'abcdef');
-      formData.append('another', 'Hello world');
-      formData.append('buster', [1234, 5678]);
-      formData.append('owlbert.png', new File([owlbert], 'owlbert.png', { type: 'image/png' }), 'owlbert.png');
+    const formData = new FormData();
+    formData.append('password', 123456);
+    formData.append('apiKey', 'abcdef');
+    formData.append('another', 'Hello world');
+    formData.append('buster', [1234, 5678]);
+    formData.append('owlbert.png', new File([owlbert], 'owlbert.png', { type: 'image/png' }), 'owlbert.png');
 
-      await fetch(`http://localhost:${PORT}/`, {
-        method: 'post',
-        body: formData,
-      });
+    await fetch(`http://localhost:${PORT}/`, {
+      method: 'post',
+      body: formData,
+    });
 
-      const [, body] = await getRequest();
-      const [payload] = body;
+    const [, body] = await getRequest();
+    const [payload] = body;
 
-      const har = payload.request;
-      await assertToHaveHARRequest(har);
-      await assertToHaveHARResponse(har);
+    const har = payload.request;
+    await assertToHaveHARRequest(har);
+    await assertToHaveHARResponse(har);
 
-      const { request } = har.log.entries[0];
+    const { request } = har.log.entries[0];
 
-      expect(request.method).toBe('POST');
-      assertToHaveHeader(request.headers, 'content-type', /multipart\/form-data; boundary=(.*)/);
-      // @todo this doens't work on PHP
-      // assertToHaveHeader(request.headers, 'content-length', [960, 982]);
-      expect(request.postData.mimeType).toMatch(/multipart\/form-data; boundary=(.*)/);
+    expect(request.method).toBe('POST');
 
-      const owlbertDataURL = await fs.readFile('./test/__datasets__/owlbert.dataurl.json').then(JSON.parse);
-      expect(request.postData.params).toStrictEqual([
-        { name: 'password', value: '123456' },
-        { name: 'apiKey', value: 'abcdef' },
-        { name: 'another', value: 'Hello world' },
-        { name: 'buster', value: '1234,5678' },
-        {
-          name: 'owlbert_png',
-          value: owlbertDataURL,
-          fileName: 'owlbert.png',
-          contentType: 'image/png',
-        },
-      ]);
+    assertToHaveHeader(request.headers, 'content-type', /multipart\/form-data; boundary=(.*)/);
 
-      expect(request.postData.text).toBeUndefined();
-    },
-  );
+    // @todo this doens't work on PHP
+    // assertToHaveHeader(request.headers, 'content-length', [960, 982]);
+    expect(request.postData.mimeType).toMatch(/multipart\/form-data; boundary=(.*)/);
 
-  it('should process a `text/plain` payload', async function () {
+    const owlbertDataURL = await fs.readFile('./test/__datasets__/owlbert.dataurl.json').then(JSON.parse);
+
+    expect(request.postData.params).toStrictEqual([
+      { name: 'password', value: '123456' },
+      { name: 'apiKey', value: 'abcdef' },
+      { name: 'another', value: 'Hello world' },
+      { name: 'buster', value: '1234,5678' },
+      {
+        name: 'owlbert_png',
+        value: owlbertDataURL,
+        fileName: 'owlbert.png',
+        contentType: 'image/png',
+      },
+    ]);
+
+    expect(request.postData.text).toBeUndefined();
+  });
+
+  it('should process a `text/plain` payload', async () => {
     await fetch(`http://localhost:${PORT}/`, {
       method: 'post',
       headers: {
@@ -553,7 +566,9 @@ describe('Metrics SDK Integration Tests', function () {
     const { request, response } = har.log.entries[0];
 
     expect(request.method).toBe('POST');
+
     assertToHaveHeader(request.headers, 'content-type', 'text/plain');
+
     expect(request.postData).toStrictEqual({
       mimeType: 'text/plain',
       text: 'Hello world',

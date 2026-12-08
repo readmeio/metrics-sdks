@@ -10,9 +10,8 @@
   },
   "scripts": {
     "build": "HOST=https://metrics.readme.io webpack",
-    "lint": "eslint .",
+    "lint": "npx oxlint . && npx oxfmt --check .",
     "prepublishOnly": "npm run build",
-    "prettier": "prettier --list-different \"./**/**.js\"",
     "test": "vitest run --coverage"
   },
   "author": "Dom Harrington <dom@readme.io>",
@@ -26,15 +25,14 @@
     "url": "git@github.com:readmeio/metrics-sdks.git"
   },
   "devDependencies": {
-    "@readme/eslint-config": "^14.0.0",
+    "@readme/oxlint-config": "^15.0.9",
     "@vitest/coverage-v8": "^4.0.16",
-    "eslint": "^8.47.0",
     "nock": "^13.2.9",
     "node-fetch": "^2.6.7",
-    "prettier": "^3.0.2",
+    "oxfmt": "^0.81.0",
+    "oxlint": "^1.87.0",
     "vitest": "^4.0.16",
     "webpack": "^5.74.0",
     "webpack-cli": "^5.0.2"
-  },
-  "prettier": "@readme/eslint-config/prettier"
+  }
 }

@@ -35,7 +35,7 @@ app.post('/', express.json(), (req, res) => {
   res.status(200).send();
 });
 
-app.post('/webhook', express.json({ type: 'application/json' }), async (req, res) => {
+app.post('/webhook', express.json({ type: 'application/json' }), (req, res) => {
   // Verify the request is legitimate and came from ReadMe
   const signature = req.headers['readme-signature'];
 

@@ -10,8 +10,8 @@ jobs:
   integration:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v6
-      - uses: actions/setup-node@v6
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version: 20
 
@@ -41,13 +41,14 @@ jobs:
           - windows-latest
         python-version:
           # https://endoflife.date/python
-          - 3.9 # EOL: October 5rd, 2025
-          - '3.10' # EOL: October 4rd, 2026
-          - '3.11' # EOL: October 24th, 2027
-          - '3.12' # EOL: October 31th, 2028
+          - '3.11' # EOL: October 31st, 2027
+          - '3.12' # EOL: October 31st, 2028
+          - '3.13' # EOL: October 31st, 2029
+          - '3.14' # EOL: October 31st, 2030
+          - '3.15' # EOL: October 31st, 2031
 
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
 
       - uses: actions/setup-python@v6
         with:

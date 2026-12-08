@@ -1,24 +1,25 @@
-FROM alpine:3.16
+FROM alpine:3.24
 
 ADD packages/php src/packages/php
 
 RUN apk update
-RUN apk add php81 \
-    php81-curl \
-    php81-dom \
-    php81-fileinfo \
-    php81-fpm \
-    php81-mbstring \
-    php81-opcache \
-    php81-openssl \
-    php81-pdo \
-    php81-phar \
-    php81-session \
-    php81-simplexml \
-    php81-tokenizer \
-    php81-xml \
-    php81-xmlwriter 
-RUN ln /usr/bin/php81 /usr/bin/php
+RUN apk add php85 \
+    php85-ctype \
+    php85-curl \
+    php85-dom \
+    php85-fileinfo \
+    php85-fpm \
+    php85-iconv \
+    php85-mbstring \
+    php85-openssl \
+    php85-pdo \
+    php85-phar \
+    php85-session \
+    php85-simplexml \
+    php85-tokenizer \
+    php85-xml \
+    php85-xmlwriter
+RUN ln -sf /usr/bin/php85 /usr/bin/php
 
 # Install Composer
 COPY --from=composer /usr/bin/composer /usr/bin/composer

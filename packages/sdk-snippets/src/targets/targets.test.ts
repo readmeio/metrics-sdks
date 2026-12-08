@@ -1,5 +1,5 @@
-import type { ClientId, SnippetType, TargetId } from './targets';
 import type { Variables } from '..';
+import type { ClientId, SnippetType, TargetId } from './targets';
 
 import { readdirSync, readFileSync, writeFileSync } from 'fs';
 import path from 'path';
@@ -15,7 +15,8 @@ const inputFileNames = readdirSync(path.join(...expectedBasePath), 'utf-8');
 
 const fixtures: [string, Variables][] = inputFileNames.map(inputFileName => [
   inputFileName.replace(path.extname(inputFileName), ''),
-  // eslint-disable-next-line import/no-dynamic-require, global-require
+  // Fixtures are CommonJS modules loaded by path.
+  // eslint-disable-next-line typescript/no-require-imports, node/global-require, import/no-dynamic-require
   require(path.resolve(...expectedBasePath, inputFileName)),
 ]);
 
@@ -50,17 +51,17 @@ const testFilter =
   (item: T) =>
     list.length > 0 ? list.includes(item[property]) : true;
 
-describe('webhooks', function () {
+describe('webhooks', () => {
   // eslint-disable-next-line vitest/require-hook
   availableWebhookTargets()
     .filter(testFilter('key', targetFilter))
     .forEach(({ key: targetId, title, clients }) => {
       const snippetType: SnippetType = 'webhooks';
 
-      describe(`${title} snippet generation`, function () {
+      describe(`${title} snippet generation`, () => {
         // eslint-disable-next-line vitest/require-hook
         clients.filter(testFilter('key', clientFilter)).forEach(({ key: clientId }) => {
-          describe(clientId, function () {
+          describe(clientId, () => {
             // eslint-disable-next-line vitest/require-hook
             fixtures.filter(testFilter(0, fixtureFilter)).forEach(([fixture, variables]) => {
               const fixturePath = path.join(
@@ -84,10 +85,11 @@ describe('webhooks', function () {
 
                 throw new Error(
                   `Missing a ${snippetType} test file for ${targetId}:${clientId} for the ${fixture} fixture.\nExpected to find the output fixture: \`/${fixturePath}\``,
+                  { cause: err },
                 );
               }
 
-              it(`request should match fixture for "${fixture}"`, function () {
+              it(`request should match fixture for "${fixture}"`, () => {
                 const { convert } = new MetricsSDKSnippet(variables);
                 const result = convert(snippetType, targetId, clientId);
 
@@ -115,7 +117,7 @@ describe('webhooks', function () {
             });
 
             if (clientId === 'aws') {
-              describe('AWS snippet generation with automatic creation of new API keys', function () {
+              describe('AWS snippet generation with automatic creation of new API keys', () => {
                 // eslint-disable-next-line vitest/require-hook
                 fixtures.filter(testFilter(0, fixtureFilter)).forEach(([fixture, variables]) => {
                   const createKeys = true;
@@ -140,6 +142,7 @@ describe('webhooks', function () {
                     }
                     throw new Error(
                       `Missing a ${snippetType} test file for ${targetId}:${clientId} for the ${fixture} fixture.\nExpected to find the output fixture: \`/${fixturePath}\``,
+                      { cause: err },
                     );
                   }
 
@@ -151,7 +154,7 @@ describe('webhooks', function () {
                     return;
                   }
 
-                  it(`${clientId} request should match fixture for "${fixture}${suffix}"`, function () {
+                  it(`${clientId} request should match fixture for "${fixture}${suffix}"`, () => {
                     if (!result) {
                       throw new Error(`Generated ${fixture} snippet for ${clientId} was \`false\``);
                     }

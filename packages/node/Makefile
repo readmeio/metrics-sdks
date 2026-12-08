@@ -8,10 +8,10 @@ install: ## Install all dependencies
 	npm ci
 
 lint: ## Run code standard checks
-	npx eslint .
+	npm run lint
 
 format: ## Attempt to automatically fix any code standard violations
-	npx eslint --fix .
+	npx oxlint --fix . && npx oxfmt --write .
 
 serve-metrics-express: ## Start the local Express server to test Metrics
 	README_API_KEY=$(API_KEY) npm run --prefix=examples/express start:metrics

@@ -25,6 +25,18 @@
                 <file name="src/handler.dist.php" />
             </errorLevel>
         </InvalidReturnType>
+        <!-- Public SDK types are extended or copied by applications. -->
+        <ClassMustBeFinal>
+            <errorLevel type="suppress">
+                <directory name="src" />
+            </errorLevel>
+        </ClassMustBeFinal>
+        <!-- #[\Override] does not exist on PHP 8.2, which this package still supports. -->
+        <MissingOverrideAttribute>
+            <errorLevel type="suppress">
+                <directory name="src" />
+            </errorLevel>
+        </MissingOverrideAttribute>
     </issueHandlers>
 
     <plugins>

@@ -38,15 +38,21 @@ function doSend(readmeApiKey: string, options: Options) {
 }
 
 // Make sure we flush the queue if the process is exited
-// eslint-disable-next-line consistent-return
 process.on('exit', () => {
   if (sdkAPIKey && sdkOptions) {
     return doSend(sdkAPIKey, sdkOptions);
   }
 });
 
-/* eslint-disable typescript-sort-keys/interface */
 export interface ExtendedIncomingMessage extends IncomingMessage {
+  // Custom properties for Express payloads that depend on `body-parser`.
+  _form_encoded?: string;
+  _json?: string;
+  _text?: string;
+
+  // Express additions to Node's IncomingMessage.
+  baseUrl?: string;
+
   /*
    * This is where most body-parsers put the parsed HTTP body
    * but it is not part of Node's builtin. We expect the body
@@ -54,22 +60,13 @@ export interface ExtendedIncomingMessage extends IncomingMessage {
    */
   body?: Record<string, unknown> | string;
 
-  // These are all express additions to Node's builtin type
+  hostname?: string;
+  originalUrl?: string;
+  protocol?: string;
   route?: {
     path: string;
   };
-  protocol?: string;
-  baseUrl?: string;
-  hostname?: string;
-  originalUrl?: string;
-
-  // These are custom properties that we're adding to counter quirks with Express handling of
-  // certain types of payloads where they require the `body-parser` library to be present.
-  _text?: string;
-  _json?: string;
-  _form_encoded?: string;
 }
-/* eslint-enable typescript-sort-keys/interface */
 
 export interface ExtendedResponse extends ServerResponse {
   _body?: string;
@@ -100,7 +97,7 @@ function setDocumentationHeader(res: ServerResponse, baseLogUrl: string, logId: 
 /**
  * This method will send supplied API requests to ReadMe Metrics.
  *
- * @see {@link https://readme.com/metrics}
+ * @see {@link https://readme.com}
  * @see {@link https://docs.readme.com/docs/sending-logs-to-readme-with-nodejs}
  * @param readmeApiKey The API key for your ReadMe project. This ensures your requests end up in
  *    your dashboard. You can read more about the API key in
@@ -117,7 +114,7 @@ export function log(
   group: GroupingObject,
   options: Options = {},
 ) {
-  if (req.method === 'OPTIONS') return undefined;
+  if (req.method === 'OPTIONS') return;
   if (!readmeApiKey) throw new Error('You must provide your ReadMe API key');
   if (!group) throw new Error('You must provide a group');
   if (options.logger) {

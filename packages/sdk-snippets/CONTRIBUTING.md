@@ -11,6 +11,7 @@ Much like in [HTTPSnippet](https://npm.im/httpsnippet) targets are programming l
 
 ```ts
 import type { Target } from '../targets';
+
 import { express } from './express/webhooks/client';
 
 export const node: Target = {
@@ -78,6 +79,7 @@ OVERWRITE_EVERYTHING=true npx vitest src/targets/targets.test.ts
 
 ```ts
 import type { Client } from '../../../targets';
+
 import { CodeBuilder } from '@readme/httpsnippet/dist/helpers/code-builder';
 
 export const express: Client = {

@@ -1,11 +1,10 @@
-import { basename } from 'node:path';
-import process from 'process';
+import path from 'node:path';
+import process from 'node:process';
 
 async function getStdin() {
   if (process.stdin.isTTY) return null;
 
   const result = [];
-  // eslint-disable-next-line no-restricted-syntax
   for await (const chunk of process.stdin) {
     result.push(chunk);
   }
@@ -28,7 +27,7 @@ export default function main(input) {
     .join('\n');
 }
 
-if (basename(process.argv[1]) === 'code-converter.ts') {
+if (path.basename(process.argv[1]) === 'code-converter.ts') {
   (async () => {
     const stdin = await getStdin();
     if (!stdin) {

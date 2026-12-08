@@ -12,14 +12,14 @@ function createApp(reqOptions?: LogOptions, shouldPreParse = false, bodyOverride
   const requestListener = function (req: IncomingMessage, res: ServerResponse) {
     let body = '';
 
-    req.on('readable', function () {
+    req.on('readable', () => {
       const chunk = req.read();
       if (chunk) {
         body += chunk;
       }
     });
 
-    req.on('end', function () {
+    req.on('end', () => {
       res.setHeader('Content-Type', 'application/json');
       if (shouldPreParse) {
         body = JSON.parse(body);
@@ -35,8 +35,8 @@ function createApp(reqOptions?: LogOptions, shouldPreParse = false, bodyOverride
   return createServer(requestListener);
 }
 
-describe('process-request', function () {
-  it('should create expected json response when preparsed', function () {
+describe('process-request', () => {
+  it('should create expected json response when preparsed', () => {
     const app = createApp({}, true);
 
     return request(app)
@@ -47,7 +47,7 @@ describe('process-request', function () {
       });
   });
 
-  it('should work with application/x-json', function () {
+  it('should work with application/x-json', () => {
     const app = createApp({ denylist: ['password'] }, true);
 
     return request(app)
@@ -59,7 +59,7 @@ describe('process-request', function () {
       });
   });
 
-  it('should work with text/json', function () {
+  it('should work with text/json', () => {
     const app = createApp({ denylist: ['password'] }, true);
 
     return request(app)
@@ -71,7 +71,7 @@ describe('process-request', function () {
       });
   });
 
-  it('should work with text/x-json', function () {
+  it('should work with text/x-json', () => {
     const app = createApp({ denylist: ['password'] }, true);
 
     return request(app)
@@ -83,7 +83,7 @@ describe('process-request', function () {
       });
   });
 
-  it('should work with *+json', function () {
+  it('should work with *+json', () => {
     const app = createApp({ denylist: ['password'] }, true);
 
     return request(app)
@@ -95,7 +95,7 @@ describe('process-request', function () {
       });
   });
 
-  it('should work with multipart/form-data', function () {
+  it('should work with multipart/form-data', () => {
     const app = createApp({ denylist: ['password'] });
 
     return request(app)
@@ -130,7 +130,7 @@ describe('process-request', function () {
       });
   });
 
-  it('should fail gracefully with circular json objects', function () {
+  it('should fail gracefully with circular json objects', () => {
     const obj: Record<string, unknown> = { foo: null };
     obj.foo = obj;
 
@@ -148,7 +148,7 @@ describe('process-request', function () {
       });
   });
 
-  it('should hash Authorization header', function () {
+  it('should hash Authorization header', () => {
     const app = createApp();
 
     return request(app)
@@ -162,9 +162,9 @@ describe('process-request', function () {
       });
   });
 
-  describe('options', function () {
-    describe('denylist/allowlist', function () {
-      it('should strip denylisted json properties', function () {
+  describe('options', () => {
+    describe('denylist/allowlist', () => {
+      it('should strip denylisted json properties', () => {
         const app = createApp({ denylist: ['password', 'apiKey'] });
 
         return request(app)
@@ -178,7 +178,7 @@ describe('process-request', function () {
           });
       });
 
-      it('should strip denylisted form-encoded properties', function () {
+      it('should strip denylisted form-encoded properties', () => {
         const app = createApp({ denylist: ['password', 'apiKey'] });
 
         return request(app)
@@ -205,7 +205,7 @@ describe('process-request', function () {
           });
       });
 
-      it('should strip denylisted nested properties', function () {
+      it('should strip denylisted nested properties', () => {
         const app = createApp({ denylist: ['a.b.c'] });
 
         return request(app)
@@ -217,7 +217,7 @@ describe('process-request', function () {
           });
       });
 
-      it('should only send allowlisted json properties', function () {
+      it('should only send allowlisted json properties', () => {
         const app = createApp({ allowlist: ['password', 'apiKey'] });
 
         return request(app)
@@ -229,7 +229,7 @@ describe('process-request', function () {
           });
       });
 
-      it('should only send allowlisted form properties', function () {
+      it('should only send allowlisted form properties', () => {
         const app = createApp({ allowlist: ['password', 'apiKey'] });
 
         return request(app)
@@ -255,7 +255,7 @@ describe('process-request', function () {
           });
       });
 
-      it('should only send allowlisted nested properties', function () {
+      it('should only send allowlisted nested properties', () => {
         const app = createApp({ allowlist: ['a.b.c'] });
 
         return request(app)
@@ -267,7 +267,7 @@ describe('process-request', function () {
           });
       });
 
-      it('should ignore allowlist if denylist is present', function () {
+      it('should ignore allowlist if denylist is present', () => {
         const app = createApp({ denylist: ['password', 'apiKey'], allowlist: ['password', 'apiKey'] });
 
         return request(app)
@@ -281,7 +281,7 @@ describe('process-request', function () {
           });
       });
 
-      it('should strip denylisted headers', function () {
+      it('should strip denylisted headers', () => {
         const app = createApp({ denylist: ['host', 'accept-encoding', 'user-agent', 'connection'] });
 
         return request(app)
@@ -297,7 +297,7 @@ describe('process-request', function () {
           });
       });
 
-      it('should only send allowlisted headers', function () {
+      it('should only send allowlisted headers', () => {
         const app = createApp({ allowlist: ['x-ratelimit-limit'] });
 
         return request(app)
@@ -314,7 +314,7 @@ describe('process-request', function () {
       });
     });
 
-    it('should strip denylisted properties in body and headers', function () {
+    it('should strip denylisted properties in body and headers', () => {
       const app = createApp({
         denylist: ['host', 'accept-encoding', 'user-agent', 'connection', 'content-length', 'password', 'apiKey'],
       });
@@ -338,7 +338,7 @@ describe('process-request', function () {
         });
     });
 
-    it('should only send allowlisted nested properties in body and headers', function () {
+    it('should only send allowlisted nested properties in body and headers', () => {
       const app = createApp({
         allowlist: ['x-ratelimit-limit', 'another', 'content-type'],
       });
@@ -362,7 +362,7 @@ describe('process-request', function () {
         });
     });
 
-    it('should ignore allowlist if there are denylisted properties in headers and body', function () {
+    it('should ignore allowlist if there are denylisted properties in headers and body', () => {
       const app = createApp({
         denylist: ['host', 'accept-encoding', 'user-agent', 'connection', 'content-length', 'password', 'apiKey'],
         allowlist: ['host', 'accept-encoding', 'user-agent', 'connection', 'content-length', 'password', 'apiKey'],
@@ -393,8 +393,8 @@ describe('process-request', function () {
    * Rather than reimplementing each test again here, it should be appropriate to just test the base case as
    * The behavior here is assumed to use the same code paths as those used by the new properties.
    */
-  describe('deprecated blacklist/whitelist', function () {
-    it('should strip blacklisted properties', function () {
+  describe('deprecated blacklist/whitelist', () => {
+    it('should strip blacklisted properties', () => {
       const app = createApp({ blacklist: ['password', 'apiKey'] });
 
       return request(app)
@@ -408,7 +408,7 @@ describe('process-request', function () {
         });
     });
 
-    it('should only send whitelisted properties', function () {
+    it('should only send whitelisted properties', () => {
       const app = createApp({ whitelist: ['password', 'apiKey'] });
 
       return request(app)
@@ -422,13 +422,13 @@ describe('process-request', function () {
     });
   });
 
-  it('#method', function () {
+  it('#method', () => {
     return request(createApp())
       .post('/')
       .expect(({ body }) => expect(body.method).toBe('POST'));
   });
 
-  it('#url', function () {
+  it('#url', () => {
     return (
       request(createApp())
         .post('/path')
@@ -438,7 +438,7 @@ describe('process-request', function () {
     );
   });
 
-  it('#url protocol x-forwarded-proto', function () {
+  it('#url protocol x-forwarded-proto', () => {
     return (
       request(createApp())
         .post('/')
@@ -448,7 +448,7 @@ describe('process-request', function () {
     );
   });
 
-  it('#url protocol x-forwarded-proto multiple', function () {
+  it('#url protocol x-forwarded-proto multiple', () => {
     return (
       request(createApp())
         .post('/')
@@ -458,7 +458,7 @@ describe('process-request', function () {
     );
   });
 
-  it('#url-basepath', function () {
+  it('#url-basepath', () => {
     return (
       request(createApp())
         .post('/test-base-path/a')
@@ -468,7 +468,7 @@ describe('process-request', function () {
     );
   });
 
-  it('#url with x-forwarded-host', function () {
+  it('#url with x-forwarded-host', () => {
     return (
       request(createApp())
         .post('/path')
@@ -478,13 +478,13 @@ describe('process-request', function () {
     );
   });
 
-  it('#httpVersion', function () {
+  it('#httpVersion', () => {
     return request(createApp())
       .post('/')
       .expect(({ body }) => expect(body.httpVersion).toBe('HTTP/1.1'));
   });
 
-  it('#headers', function () {
+  it('#headers', () => {
     return request(createApp())
       .post('/')
       .set('a', '1')
@@ -499,7 +499,7 @@ describe('process-request', function () {
       });
   });
 
-  it('#queryString', function () {
+  it('#queryString', () => {
     return request(createApp())
       .post('/')
       .query({ a: 'b', c: 'd' })
@@ -511,8 +511,8 @@ describe('process-request', function () {
       );
   });
 
-  describe('#postData', function () {
-    it('#params should contain parsed body', function () {
+  describe('#postData', () => {
+    it('#params should contain parsed body', () => {
       return request(createApp())
         .post('/')
         .set({ name: 'content-type', value: 'application/x-www-form-urlencoded' })
@@ -525,7 +525,7 @@ describe('process-request', function () {
         );
     });
 
-    it('should not error with no body', function () {
+    it('should not error with no body', () => {
       // @ts-expect-error deliberately passing in bad data
       return request(createApp({}, false, null))
         .post('/')
@@ -533,7 +533,7 @@ describe('process-request', function () {
         .expect(res => expect(res.body.postData.params).toStrictEqual([]));
     });
 
-    it('#mimeType should properly parse content-type header', function () {
+    it('#mimeType should properly parse content-type header', () => {
       return request(createApp())
         .post('/')
         .set({ name: 'content-type', value: 'application/x-www-form-urlencoded; charset=UTF-8' })
@@ -542,19 +542,19 @@ describe('process-request', function () {
     });
   });
 
-  it('should be undefined if request has no postData', function () {
+  it('should be undefined if request has no postData', () => {
     return request(createApp())
       .get('/')
       .expect(({ body }) => expect(body.postData).toBeUndefined());
   });
 
-  it('should be missing if req.body is empty', function () {
+  it('should be missing if req.body is empty', () => {
     return request(createApp())
       .post('/')
       .expect(({ body }) => expect(body.postData).toBeUndefined());
   });
 
-  it('#text should contain stringified body', function () {
+  it('#text should contain stringified body', () => {
     const body = { a: 1, b: 2 };
     return request(createApp())
       .post('/')
@@ -565,7 +565,7 @@ describe('process-request', function () {
       });
   });
 
-  it('#text should contain stringified body if corrupted json', function () {
+  it('#text should contain stringified body if corrupted json', () => {
     const body = '{"a":1,"b":2';
 
     return request(createApp())
@@ -577,7 +577,7 @@ describe('process-request', function () {
       });
   });
 
-  it('#text should contain stringified body with an unknown format', function () {
+  it('#text should contain stringified body with an unknown format', () => {
     const body = 'hellloooo';
     return request(createApp())
       .post('/')
