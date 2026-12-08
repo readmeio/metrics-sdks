@@ -180,6 +180,30 @@ RSpec.describe Readme::Har::RequestSerializer do
 
       expect(json.dig(:postData, :text)).to eq({ key1: 'value1', key2: 'value2' }.to_json)
     end
+
+    # These match CGI.parse(...).transform_values(&:first) on Ruby 3.3.
+    # Ruby 4.0 keeps CGI.unescape and drops CGI.parse.
+    {
+      'decodes plus signs as spaces' => ['a+b=c+d', { 'a b' => 'c d' }],
+      'decodes percent-encoded spaces' => ['a%20b=c%20d', { 'a b' => 'c d' }],
+      'keeps a key that has no equals sign' => ['a=1&b', { 'a' => '1', 'b' => nil }],
+      'skips an empty pair between separators' => ['a=1&&b=2', { 'a' => '1', 'b' => '2' }],
+      'leaves an invalid percent escape in place' => ['%ZZ=1', { '%ZZ' => '1' }],
+      'decodes non-ASCII percent sequences' => ['x=%E2%9C%93', { 'x' => "\u2713" }]
+    }.each do |description, (body, expected)|
+      it description do
+        http_request = build_http_request(
+          content_type: 'application/x-www-form-urlencoded',
+          body: body,
+          query_params: {},
+          url: 'https://example.com/'
+        )
+
+        request = described_class.new(http_request, Readme::Filter::RejectParams.new([]))
+
+        expect(request.as_json.dig(:postData, :text)).to eq expected.to_json
+      end
+    end
   end
 
   # if overriding `url` to have query parameters make sure to also override

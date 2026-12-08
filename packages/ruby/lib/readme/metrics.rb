@@ -138,6 +138,8 @@ module Readme
     end
 
     def user_info_valid?(user_info)
+      # A nil block result is invalid user info. Callers log that warning
+      # instead of raising when they read the hash.
       return false unless user_info
 
       (user_info.values.none?(&:nil?) && user_info.key?(:api_key)) || user_info.key?(:id)
